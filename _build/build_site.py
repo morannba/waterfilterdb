@@ -254,7 +254,7 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False, prio=
 <style>{CSS}</style>{ld}</head><body>{gtm_body()}
 <header class="top"><div class="wrap nav"><a class="logo" href="/">Water<b>Filter</b>DB</a><a class="n" href="/water/">Tap water by city</a><a class="n" href="/contaminant/">Contaminants</a><a class="n" href="/type/">Filter types</a><a class="n" href="/methodology/">How we score</a></div></header>
 <main class="wrap">{cr}{body}</main>
-<footer><div class="wrap">{NAME} is an independent database built from public records: NSF International certification listings and U.S. EPA drinking-water monitoring data (UCMR 5, SDWIS). We are not affiliated with NSF or EPA. Listings change; always confirm a certification on <a href="https://info.nsf.org/Certified/DWTU/">info.nsf.org</a>. Some links are affiliate links: we may earn a commission at no extra cost to you. Scores never depend on commissions.<br><a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/get-quote/">Whole-house quote</a> · Data updated {TODAY:%B %Y}</div></footer></body></html>"""
+<footer><div class="wrap">{NAME} is an independent database built from public records: NSF International certification listings and U.S. EPA drinking-water monitoring data (UCMR 5, SDWIS). We are not affiliated with NSF or EPA. Listings change; always confirm a certification on <a href="https://info.nsf.org/Certified/DWTU/">info.nsf.org</a>. Some links are affiliate links: we may earn a commission at no extra cost to you. Scores never depend on commissions.<br><a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/privacy/">Privacy & affiliate disclosure</a> · <a href="/get-quote/">Whole-house quote</a> · Data updated {TODAY:%B %Y}</div></footer></body></html>"""
     fp = os.path.join(A.out, path.strip('/'), 'index.html') if path != '/' else os.path.join(A.out, 'index.html')
     os.makedirs(os.path.dirname(fp), exist_ok=True)
     open(fp, 'w', encoding='utf-8').write(doc)
@@ -499,6 +499,15 @@ page('/about/', f'About {NAME}', f'{NAME} is an independent database of NSF-cert
      f'<h1>About {NAME}</h1><p>{NAME} turns two public datasets into one question: what is in my water, and which certified filter removes it? We are independent and not affiliated with NSF International or the U.S. EPA.</p><p>We earn money through affiliate links and by connecting homeowners with local water-treatment installers when they ask for a quote. Neither affects the scores.</p>', [('Home', '/'), ('About', None)], prio='0.3')
 page('/get-quote/', 'Free Whole-House Water Filter & Softener Quotes', 'Get free quotes from local water-treatment installers for whole-house filtration, reverse osmosis or a softener.',
      '<h1>Get free quotes from local water-treatment pros</h1><p class="lede">Tell us your ZIP code and what you need. Up to 3 local installers will send a quote.</p>' + lead_form('get-quote page'), [('Home', '/'), ('Get a quote', None)], prio='0.6')
+
+page('/privacy/', 'Privacy Policy & Affiliate Disclosure', f'How {NAME} handles data, cookies, quote requests and affiliate links.',
+     f"""<h1>Privacy policy & affiliate disclosure</h1><p class="mute">Last updated {TODAY:%B %-d, %Y}</p>
+<h2>Affiliate disclosure</h2><p>{NAME} participates in affiliate programs, including the Amazon Services LLC Associates Program and programs run by water-filter brands. When you buy through a "Price" or "Check price" link we may earn a commission at no extra cost to you. As an Amazon Associate we earn from qualifying purchases. Commissions never affect the Filter Score, which is computed only from public NSF certification data (see <a href="/methodology/">methodology</a>).</p>
+<h2>What we collect</h2><p>Browsing the site does not require an account. We use analytics cookies (Google Analytics via Google Tag Manager) to count visits and see which pages are useful. Affiliate partners may set their own cookies when you click a partner link.</p>
+<p>If you request quotes, we collect what you type in the form (name, email, optional phone, ZIP code, project type and timeline) and the page you sent it from. We use it only to answer your request and share it with up to 3 local water-treatment companies who may contact you about it. We do not sell other data and do not send marketing email without consent.</p>
+<h2>Your choices</h2><p>You can block cookies in your browser. To ask us to delete a quote request, submit the quote form again with "Delete my request" in the name field, or reply to any email we sent you.</p>
+<h2>Data sources</h2><p>Product data comes from NSF International public listings; water data from U.S. EPA. We are not affiliated with NSF or EPA.</p>""",
+     [('Home', '/'), ('Privacy', None)], prio='0.2')
 
 # ---------------- sitemaps ----------------
 open(os.path.join(A.out, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
