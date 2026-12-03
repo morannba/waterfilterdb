@@ -127,11 +127,15 @@ def short_company(c):
     for _ in range(2): s = COMPANY_SHORT.sub('', s).strip(' ,')
     return s
 
+US_BRANDS = ('The Brita Products', 'Kaz USA', 'Aquasana', 'Clearly Filtered', 'Culligan', 'Pentair Residential', 'A.O. Smith', 'A. O. Smith',
+             'iSpring', 'Whirlpool', 'GE Appliances', 'Samsung Electronics', 'Multipure', 'Kinetico', 'EcoWater', 'Instapure', 'Mavea', 'LARQ',
+             'Express Water', 'Solventum', 'Access Business Group', 'Sub-Zero', 'Brondell', 'Waterdrop', 'AquaTru', 'ZeroWater', 'Frizzlife', 'APEC', 'Brio Water', '4Patriots')
 P = []
 used = set()
 for d in prods.values():
     d['type'] = ptype(d['types'], d['stds'])
     d['brand'] = short_company(d['company'])
+    d['us'] = d['company'].startswith(US_BRANDS) and '*' not in d['model']
     gal = num(d['extra'].get('(gallons)')); gpm = num(d['extra'].get('(gpm)')); gpd = num(d['extra'].get('Rate (gpd)'))
     d['gal'], d['gpm'], d['gpd'] = gal, gpm, gpd
     d['element'] = d['extra'].get('Element') or d['extra'].get('Module') or ''
@@ -158,6 +162,7 @@ for d in prods.values():
     used.add(slug); d['slug'] = slug
     P.append(d)
 P.sort(key=lambda d: (-d['score'], d['brand'], d['model']))
+USP = [d for d in P if d['us']]
 CONSUMER = [d for d in P if d['type'] not in ('commercial', 'other')]
 by_claim = collections.defaultdict(list); claim_disp = {}
 for d in P:
@@ -214,7 +219,7 @@ CSS = """:root{--bg:#f6f9fc;--card:#fff;--ink:#0f2233;--mute:#5b6b7a;--line:#dde
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1620;--card:#132130;--ink:#e6eef5;--mute:#9db0c2;--line:#22364a;--brand:#4aa3ff;--brand2:#8cc4ff;--chip:#17324d}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--brand)}header.top{background:var(--card);border-bottom:1px solid var(--line)}
-.wrap{max-width:1040px;margin:0 auto;padding:0 16px}.nav{display:flex;gap:18px;align-items:center;height:58px;flex-wrap:wrap}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}.nav{display:flex;gap:6px 18px;align-items:center;min-height:58px;flex-wrap:wrap;padding:8px 16px}@media(max-width:640px){.nav{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:14px}.nav a.n{font-size:14px}.logo{font-size:18px}}
 .logo{font-weight:800;font-size:20px;text-decoration:none;color:var(--ink)}.logo b{color:var(--brand)}.nav a.n{color:var(--mute);text-decoration:none;font-size:15px}
 h1{font-size:30px;line-height:1.25;margin:22px 0 8px}h2{font-size:21px;margin:30px 0 10px}.lede{color:var(--mute);font-size:17px;margin:0 0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
@@ -232,7 +237,7 @@ input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radiu
 .search{position:relative}.res{position:absolute;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:8px;z-index:5;max-height:360px;overflow:auto}.res a{display:block;padding:8px 12px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)}.res a small{color:var(--mute)}
 .alert{border-left:4px solid var(--bad)}.good{border-left:4px solid var(--ok)}footer{color:var(--mute);font-size:13px;padding:30px 0;border-top:1px solid var(--line);margin-top:40px}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.form-grid{grid-template-columns:1fr}h1{font-size:25px}}
-.disc{font-size:12px;color:var(--mute)}"""
+.disc{font-size:12px;color:var(--mute)}.verdict{font-size:19px;line-height:1.5}.todo{border-left:4px solid var(--brand)}.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:middle}details summary{cursor:pointer;color:var(--brand);margin:8px 0}"""
 
 def gtm_head(): return (f"<script>(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':new Date().getTime(),event:'gtm.js'}});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{A.gtm_id}');</script>" if A.gtm_id else '')
 def gtm_body(): return (f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={A.gtm_id}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>' if A.gtm_id else '')
@@ -267,7 +272,7 @@ def buy_link(d, label='Check price'):
     q = re.sub(r'\s+', '+', f"{d['brand']} {d['model']} water filter")
     tag = f'&tag={A.amazon_tag}' if A.amazon_tag else ''
     return f'<a class="btn alt" rel="sponsored nofollow noopener" target="_blank" href="https://www.amazon.com/s?k={esc(q)}{tag}">{label}</a>'
-def plink(d): return f'<a href="/filter/{d["slug"]}/">{esc(d["brand"])} {esc(d["model"])}</a>'
+def plink(d): return f'<a href="/filter/{d["slug"]}/">{esc(d["brand"])} {esc(d["model"])}</a>' + ('<span class="tag">US retail</span>' if d.get('us') else '')
 def ptable(ds, limit=None, show_type=True, extra_col=None):
     rows = []
     for d in ds[:limit] if limit else ds:
@@ -291,7 +296,7 @@ def lead_form(context, title='Get free quotes for whole-house water treatment', 
 <script>function wfLead(f){{var d={{}};new FormData(f).forEach(function(v,k){{d[k]=v}});d.page=location.pathname;d.need='[water] '+d.need;var m=f.querySelector('.lfmsg');m.textContent='Sending...';
 fetch('{A.lead_endpoint}',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(d)}}).then(function(r){{return r.json()}}).then(function(j){{if(j.ok){{f.innerHTML='<p class=ok>Thanks! Local pros will contact you shortly.</p>';window.dataLayer&&dataLayer.push({{event:'generate_lead',lead_type:'water'}})}}else m.textContent=j.error||'Please check the form'}}).catch(function(){{m.textContent='Network error, please try again'}});return false}}</script>"""
 
-def fmt_ppt(v): return f'{v * 1000:,.1f} ppt' if v < 1 else f'{v:,.1f} µg/L'
+def fmt_ppt(v): return f'{v * 1000:,.1f} ppt' if v < 1 else f'{v:,.1f} ppb'
 
 # ---------------- filter pages ----------------
 for d in P:
@@ -394,12 +399,12 @@ def fit_filters(u, t=None, n=6):
     need.add('lead')  # service lines are outside UCMR; always relevant
     def fit(d): return len(need & set(d['claims']))
     pool = [d for d in CONSUMER if (t is None or d['type'] == t)]
-    pool.sort(key=lambda d: (-fit(d), -d['score']))
+    pool.sort(key=lambda d: (not d['us'], -fit(d), -d['score']))
     return [d for d in pool if fit(d)][:n], need
 
 def utility_page(u):
     st = u['st']; city = u['city'] or u['name']; det = u['det']
-    rows = []
+    rows = []; nd_rows = []
     order = sorted(u['c'].items(), key=lambda kv: (-(kv[1][2] / EPA_LIMIT.get(kv[0], HRL.get(kv[0], 1))), kv[0]))
     for c, a in order:
         n, nd, mx, avg = a
@@ -410,19 +415,39 @@ def utility_page(u):
         elif hrl and mx >= hrl: verdict = f'<span class="warn">above EPA health reference</span>'
         else: verdict = '<span class="warn">detected</span>' if (lim or hrl) else '<span class="warn">detected (no federal limit)</span>'
         ref = fmt_ppt(lim) + (' (EPA limit)' if c in FIRM else ' (2024 EPA level*)') if lim else (fmt_ppt(hrl) + ' (health ref.)' if hrl else '—')
-        rows.append(f"<tr><td>{esc(c)}</td><td>{nd}/{n}</td><td>{fmt_ppt(mx) if nd else '—'}</td><td>{fmt_ppt(avg) if nd else '—'}</td><td>{ref}</td><td>{verdict}</td></tr>")
+        (rows if nd else nd_rows).append(f"<tr><td>{esc(c)}</td><td>{nd}/{n}</td><td>{fmt_ppt(mx) if nd else '—'}</td><td>{fmt_ppt(avg) if nd else '—'}</td><td>{ref}</td><td>{verdict}</td></tr>")
     over = u['over']
     pf = [c for c in det if PFAS(c)]
-    if over: head = f'<div class="card alert"><b class="bad">PFAS above EPA limits.</b> {esc(", ".join(f"{c} reached {fmt_ppt(det[c][2])}" for c in over))}. EPA\'s limit is 4.0 ppt for PFOA and PFOS (utilities must comply by 2029–2031).</div>'
-    elif pf: head = f'<div class="card"><b class="warn">PFAS detected below EPA limits.</b> {len(pf)} PFAS compound{"s" if len(pf) > 1 else ""} found at low levels: {esc(", ".join(pf))}.</div>'
-    elif u['over2']: head = f'<div class="card alert"><b class="warn">PFAS above 2024 EPA levels.</b> {esc(", ".join(f"{c} reached {fmt_ppt(det[c][2])}" for c in u["over2"]))}. PFOA and PFOS were below EPA limits.</div>'
-    else: head = '<div class="card good"><b class="ok">No PFAS detected</b> in EPA\'s UCMR 5 testing of this system.</div>'
     li = det.get('lithium')
-    lith = f'<p>Lithium was detected at up to {li[2]:,.1f} µg/L{" (above EPA health reference level of 10 µg/L)" if li[2] >= 10 else ""}.</p>' if li else ''
+    li_hi = bool(li and li[2] >= 10)
+    if over:
+        worst = max(over, key=over.get)
+        verdict = f'<b class="bad">Not great for PFAS.</b> EPA testing found {worst} at {over[worst]:.1f} times the federal limit. The utility has until 2031 to fix it, so a certified PFAS filter is worth it now.'
+        cls = 'alert'
+    elif u['over2']:
+        verdict = f'<b class="warn">Mostly OK, with a caveat.</b> PFOA and PFOS were within EPA limits, but {", ".join(u["over2"])} was above a 2024 EPA level that is being reconsidered.'
+        cls = 'alert'
+    elif pf:
+        verdict = f'<b class="warn">Mostly OK for PFAS.</b> EPA found small amounts of {len(pf)} PFAS "forever chemical{"s" if len(pf) > 1 else ""}", all below federal limits.'
+        cls = ''
+    else:
+        verdict = '<b class="ok">Good news on PFAS.</b> EPA testing found no PFAS "forever chemicals" in this water system.'
+        cls = 'good'
+    if li_hi: verdict += f' Lithium was higher than EPA\'s health reference level (up to {li[2]:,.0f} ppb vs 10 ppb).'
+    head = f'<div class="card {cls}"><p class="verdict" style="margin:0">{verdict}</p></div>'
+    lith = ''
     fits, need = fit_filters(u)
     picks = {t: fit_filters(u, t, 3)[0] for t in ('pitcher', 'under-sink-tap', 'reverse-osmosis', 'whole-house')}
     pick_html = ''.join(f"<h3>{esc(TYPE_LABEL[t])}</h3>" + ptable(ds, show_type=False, extra_col=lambda d: buy_link(d, 'Price')) for t, ds in picks.items() if ds)
     need_txt = ', '.join(cname(k, claim_disp.get(k, k)) for k in sorted(need))
+    cand = [d for d in USP if d['type'] in ('pitcher', 'faucet', 'countertop', 'under-sink', 'under-sink-tap', 'reverse-osmosis')]
+    top = max(cand, key=lambda d: (len(need & set(d['claims'])), d['type'] in ('pitcher', 'faucet', 'countertop'), d['score']), default=None)
+    if top:
+        why = 'PFAS and lead' if ('total-pfas' in top['claims'] or 'pfoa' in top['claims']) and 'lead' in top['claims'] else 'lead and other contaminants'
+        todo = (f'<div class="card todo"><b>What to do:</b> lead and PFAS can also come from your own pipes, so a certified filter is the simple fix. '
+                f'A good match for {esc(city)}: {plink(top)}, certified for {why} (Filter Score {top["score"]}). '
+                f'<p style="margin:10px 0 0">{buy_link(top)} <a class="btn" href="#quote">Whole-house quote</a> <a href="#filters">See all matches ↓</a></p></div>')
+    else: todo = ''
     served = ', '.join(u['cities'][:12]) if u['cities'] else ''
     zips = u['zips']
     pop = f"{u['pop']:,}" if u['pop'] else 'n/a'
@@ -431,13 +456,14 @@ def utility_page(u):
     if over: desc = f"{u['name']} ({city}, {STATES[st]}) measured {', '.join(over)} above EPA limits in federal UCMR 5 testing. See every result and which filters are certified to remove it."
     elif pf: desc = f"{u['name']} ({city}, {STATES[st]}): {len(pf)} PFAS detected in EPA UCMR 5 testing, below federal limits. Full results and certified filters."
     else: desc = f"{u['name']} ({city}, {STATES[st]}): no PFAS detected in EPA UCMR 5 testing. Full results for 29 PFAS and lithium, plus certified filters."
-    body = f"""<h1>Is {esc(city)} tap water safe? PFAS & lithium test results</h1><p class="lede">{esc(u['name'])} · PWSID {u['pwsid']} · serves {pop} people{(' · ' + esc(src)) if src else ''}</p>{head}{lith}
-<h2>Results from EPA testing (UCMR 5, 2023–2025)</h2><div class="tw"><table><tr><th>Contaminant</th><th>Detections</th><th>Highest</th><th>Average when detected</th><th>Reference</th><th></th></tr>{''.join(rows)}</table></div>
+    body = f"""<h1>Is {esc(city)} tap water safe? PFAS & lithium test results</h1><p class="lede">Water from {esc(u['name'])}, serving {pop} people{(' (' + esc(src) + ')') if src else ''}. Based on EPA testing 2023–2025.</p>{head}{todo}
+<h2>What EPA found</h2>{('<div class="tw"><table><tr><th>Contaminant</th><th>Detections</th><th>Highest</th><th>Average when detected</th><th>Reference</th><th></th></tr>' + ''.join(rows) + '</table></div>') if rows else '<p>Nothing was detected.</p>'}
+<details><summary>{len(nd_rows)} contaminants tested and not detected</summary><div class="tw"><table>{''.join(nd_rows)}</table></div></details>
 <p class="disc">* EPA set limits for PFHxS, PFNA and HFPO-DA (GenX) in 2024 and announced in 2025 that it plans to rescind them; PFOA and PFOS limits remain. ppt = parts per trillion (ng/L). UCMR 5 tested 29 PFAS and lithium at every system serving 3,300+ people. Lead is not part of UCMR 5: it usually comes from service lines and home plumbing, so test at your tap.</p>
-<h2>Filters certified for {esc(city)} water</h2><p>Based on what was found here, look for NSF certification for: <b>{esc(need_txt)}</b>. Ranked by how many of these they cover, then by Filter Score.</p>{pick_html}
+<h2 id="filters">Filters certified for {esc(city)} water</h2><p>Based on what was found here, look for NSF certification for: <b>{esc(need_txt)}</b>. Ranked by how many of these they cover, then by Filter Score.</p>{pick_html}
 {lead_form(f"{u['name']} ({u['pwsid']})", f'Want PFAS removed from every tap in {city}?', 'Get free quotes from local whole-house and reverse-osmosis installers. No obligation.')}
 {('<h2>Areas served</h2><p>' + esc(served) + '</p>') if served else ''}{('<p class="mute">ZIP codes: ' + ', '.join(zips[:60]) + '</p>') if zips else ''}
-<p class="disc">Source: U.S. EPA Fifth Unregulated Contaminant Monitoring Rule (UCMR 5) occurrence data and SDWIS. Results are from samples at entry points to the distribution system. Contact {esc(u['name'])} for its latest Consumer Confidence Report.</p>"""
+<p class="disc">Water system ID (PWSID): {u['pwsid']}. Source: U.S. EPA Fifth Unregulated Contaminant Monitoring Rule (UCMR 5) occurrence data and SDWIS. Results are from samples at entry points to the distribution system. Contact {esc(u['name'])} for its latest Consumer Confidence Report.</p>"""
     ld = [{"@context": "https://schema.org", "@type": "Dataset", "name": f"PFAS test results for {u['name']}", "description": desc, "creator": {"@type": "Organization", "name": "U.S. EPA"},
            "spatialCoverage": f"{city}, {STATES[st]}", "license": "https://www.usa.gov/government-works"}]
     page(f"/water/{st.lower()}/{u['slug']}/", title, desc, body, [('Home', '/'), ('Tap water', '/water/'), (STATES[st], f'/water/{st.lower()}/'), (city, None)], ld, prio='0.7')
@@ -465,7 +491,7 @@ idx += [[cname(k, d), 'contaminant', '', f'/contaminant/{k}/', '', 'c'] for k, d
 json.dump(idx, open(os.path.join(A.out, 'search-index.json'), 'w'), separators=(',', ':'))
 
 # ---------------- home, methodology, about, quote ----------------
-top_pf = sorted([d for d in CONSUMER if 'total-pfas' in d['claims'] or 'pfoa' in d['claims']], key=lambda d: -d['score'])[:10]
+top_pf = sorted([d for d in CONSUMER if 'total-pfas' in d['claims'] or 'pfoa' in d['claims']], key=lambda d: (not d['us'], -d['score']))[:10]
 worst = sorted([u for u in U if u['over'] and u['pop'] >= 10000], key=lambda u: -max(u['over'].values()))[:12]
 SEARCH_JS = """<script>var IX=null;function q(v){var r=document.getElementById('res');v=v.trim().toLowerCase();if(v.length<2){r.innerHTML='';return}
 function go(){var out=[];for(var i=0;i<IX.length&&out.length<12;i++){var x=IX[i];if((x[0]+' '+x[1]+' '+x[2]).toLowerCase().indexOf(v)>=0||(/^\\d{5}$/.test(v)&&x[4].indexOf(v)>=0))out.push(x)}
