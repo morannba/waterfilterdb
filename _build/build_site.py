@@ -1,0 +1,512 @@
+"""Build the static water-filter database site (NSF certifications x EPA tap-water tests).
+
+usage: python3 build_site.py DATA_DIR OUT_DIR [--site-url https://waterfilterdb.com] [--gtm-id GTM-XXX] [--amazon-tag xxx-20]
+
+DATA_DIR: nsf.json.gz (parse_nsf.py), ucmr5.json.gz (agg_ucmr.py), sdwis.json.gz (merge_sdwis.py, optional)
+Pages:
+  /                              home: search by city / ZIP / filter, hubs
+  /filter/<slug>/                one page per NSF-certified product (score + certified contaminants)
+  /type/<slug>/                  filter types (pitcher, under-sink, RO, whole house, fridge ...)
+  /contaminant/<slug>/           filters certified to reduce one contaminant (ranked)
+  /brand/<slug>/                 certificate holders
+  /water/<st>/                   state hub, utilities by population
+  /water/<st>/<slug>/            one page per utility: EPA UCMR 5 PFAS + lithium results + matching filters
+  /methodology/, /about/, /get-quote/, search-index.json, sitemaps, robots.txt
+"""
+import argparse, gzip, json, os, re, html, math, collections, datetime, shutil
+
+ap = argparse.ArgumentParser()
+ap.add_argument('data'); ap.add_argument('out')
+ap.add_argument('--site-url', default='https://waterfilterdb.com')
+ap.add_argument('--gtm-id', default='')
+ap.add_argument('--amazon-tag', default='')
+ap.add_argument('--lead-endpoint', default='https://check.growthwithmoran.com/api/device-lead')
+ap.add_argument('--name', default='WaterFilterDB')
+A = ap.parse_args()
+SITE = A.site_url.rstrip('/'); NAME = A.name
+TODAY = datetime.date.today()
+esc = lambda s: html.escape(str(s if s is not None else ''), quote=True)
+def slugify(s): return re.sub(r'[^a-z0-9]+', '-', (s or '').lower()).strip('-')[:80] or 'x'
+def plural(n, w, p=None): return f'{n:,} {w}' if n == 1 else f'{n:,} {p or w + "s"}'
+def load(n):
+    p = os.path.join(A.data, n)
+    return json.load(gzip.open(p, 'rt')) if os.path.exists(p) else None
+
+NSF = load('nsf.json.gz'); UCMR = load('ucmr5.json.gz'); SDWIS = load('sdwis.json.gz') or {}
+
+# ---------------- contaminants ----------------
+STD_NAME = {'042': 'NSF/ANSI 42 (aesthetic)', '044': 'NSF/ANSI 44 (softeners)', '053': 'NSF/ANSI 53 (health effects)',
+            '055': 'NSF/ANSI 55 (UV)', '058': 'NSF/ANSI 58 (reverse osmosis)', '062': 'NSF/ANSI 62 (distillation)',
+            '177': 'NSF/ANSI 177 (shower)', '401': 'NSF/ANSI 401 (emerging contaminants)', 'P231': 'NSF P231 (microbiological purifiers)'}
+AESTHETIC = {'chlorine', 'taste-and-odor', 'chloramine', 'nominal-particulate', 'zinc', 'bacteriostatic-effects', 'filter-first',
+             'hardness', 'efficiency-rated', 'free-available-chlorine', 'scale'}
+def claim_key(c):
+    c = re.sub(r'\s+', ' ', c).strip()
+    if c.lower().startswith('nominal particulate'): c = 'Nominal Particulate Reduction'
+    if c.lower().startswith('arsenic'): c = 'Arsenic Reduction'
+    if c.lower().startswith('disinfection performance'): c = 'Disinfection Performance'
+    disp = re.sub(r'\s*Reduction\s*$', '', c, flags=re.I).strip()
+    return slugify(disp), disp
+PRIORITY = {  # points toward the 40-point health score
+    'lead': 8, 'pfoa': 4, 'pfos': 4, 'total-pfas': 6, 'arsenic': 4, 'nitrate-nitrite': 3, 'fluoride': 2,
+    'chromium-hexavalent': 2, 'microplastics': 2, 'cyst': 2, 'voc': 2, 'mercury': 1}
+NICE = {'pfoa': 'PFOA', 'pfos': 'PFOS', 'total-pfas': 'PFAS (total)', 'voc': 'VOCs', 'tds': 'TDS (total dissolved solids)',
+        'cyst': 'Cysts (Giardia, Cryptosporidium)', 'nitrate-nitrite': 'Nitrate / Nitrite', 'taste-and-odor': 'Taste and Odor'}
+INFO = {
+    'lead': 'Lead enters tap water from old service lines, solder and fixtures, not usually from the treatment plant. There is no safe level for children.',
+    'total-pfas': 'PFAS ("forever chemicals") are a family of thousands of man-made compounds. The NSF total-PFAS claim covers a panel of 15 PFAS compounds.',
+    'pfoa': 'PFOA is one of the two most studied PFAS chemicals. EPA set an enforceable limit of 4.0 parts per trillion in 2024.',
+    'pfos': 'PFOS is one of the two most studied PFAS chemicals. EPA set an enforceable limit of 4.0 parts per trillion in 2024.',
+    'microplastics': 'Microplastics claims are tested with particles of 0.5 to 1 micron under NSF/ANSI 401.',
+    'chlorine': 'Chlorine is added to disinfect water. It is safe at utility levels but affects taste and smell.',
+    'chloramine': 'Chloramine is a longer-lasting disinfectant used by many large utilities. Standard carbon filters remove it poorly.',
+    'fluoride': 'Fluoride is added by many utilities. Few filters are certified to reduce it, mostly reverse osmosis systems.',
+    'arsenic': 'Arsenic occurs naturally in groundwater in parts of the West, Midwest and New England.',
+    'nitrate-nitrite': 'Nitrate comes from fertilizer and septic systems, a concern mostly for private wells in farm areas.',
+    'cyst': 'Cyst reduction covers chlorine-resistant parasites such as Giardia and Cryptosporidium.',
+}
+def cname(k, disp=None): return NICE.get(k, disp or k)
+
+# ---------------- products ----------------
+TYPE_MAP = [  # (regex on NSF product type, slug, label)
+    (r'refrigerator', 'refrigerator', 'Refrigerator filters'), (r'pour through|pitcher', 'pitcher', 'Pitchers & dispensers'),
+    (r'faucet mount', 'faucet', 'Faucet-mount filters'), (r'counter-?top', 'countertop', 'Countertop filters'),
+    (r'point-of-entry|point of entry', 'whole-house', 'Whole-house filters'), (r'shower', 'shower', 'Shower filters'),
+    (r'separate tap', 'under-sink-tap', 'Under-sink (separate faucet)'), (r'plumbed', 'under-sink', 'Under-sink (plumbed-in)'),
+    (r'commerc|non home|component|resin|media|inhibitor|carbon|membrane|system: other|n/a', 'commercial', 'Commercial & components'),
+]
+TYPE_LABEL = {s: l for _, s, l in TYPE_MAP}
+TYPE_LABEL.update({'reverse-osmosis': 'Reverse osmosis systems', 'softener': 'Water softeners', 'uv': 'UV disinfection systems', 'other': 'Other'})
+TYPE_INTRO = {
+    'pitcher': 'Gravity pitchers and dispensers are the cheapest way to filter drinking water, with no installation. Capacity per cartridge is small, so check the gallons rating.',
+    'faucet': 'Faucet-mount filters clip onto a standard kitchen faucet. Cheap and renter-friendly, but they slow the flow.',
+    'refrigerator': 'Refrigerator filters, both original (OEM) and aftermarket replacements. Many cheap aftermarket filters carry no certification, so the NSF listing matters here more than anywhere.',
+    'under-sink': 'Plumbed-in under-sink filters connect to the cold line and filter all water from the kitchen tap.',
+    'under-sink-tap': 'Under-sink systems with their own small faucet. High capacity and the broadest contaminant coverage outside of reverse osmosis.',
+    'reverse-osmosis': 'Reverse osmosis (RO) systems push water through a membrane. They have the broadest coverage, including fluoride, arsenic, nitrate and PFAS, but waste some water and need installation.',
+    'whole-house': 'Point-of-entry (whole-house) systems treat every tap and shower. They usually need professional installation.',
+    'softener': 'Water softeners exchange hardness minerals (calcium, magnesium) for sodium or potassium. They protect pipes and appliances but are not drinking-water filters.',
+    'shower': 'Shower filters certified under NSF/ANSI 177 reduce free chlorine.', 'uv': 'UV systems disinfect bacteria and viruses, mostly for private wells.',
+    'countertop': 'Countertop units connect to the faucet with a diverter and sit next to the sink.',
+}
+INSTALL_TYPES = {'whole-house', 'softener', 'reverse-osmosis', 'uv'}
+
+def ptype(types, stds):
+    if '058' in stds: return 'reverse-osmosis'
+    if '044' in stds: return 'softener'
+    hits = [s for t in types for rx, s, _ in TYPE_MAP if re.search(rx, t, re.I)]
+    cons = [h for h in hits if h != 'commercial']
+    if cons: return cons[0]
+    if '055' in stds: return 'uv'
+    return hits[0] if hits else 'other'
+CJK = re.compile(r'[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]+')
+def clean(s): return re.sub(r'\s+', ' ', CJK.sub(' ', s or '')).strip(' -,')
+
+def num(s):
+    m = re.search(r'[\d,]*\.?\d+', (s or '').replace(',', ''))
+    try: return float(m.group()) if m else None
+    except ValueError: return None
+
+prods = {}
+for x in NSF:
+    k = (x['company'], x['model'])
+    d = prods.setdefault(k, dict(company=clean(x['company']), model=clean(re.sub(r'\s*\[[^\]]*\]', '', x['model'])), site=x['site'],
+                                 types=set(), stds=set(), claims={}, extra={}))
+    d['types'].add(x['type']); d['stds'].add(x['std']); d['extra'].update(x['extra'])
+    for c in x['claims']:
+        ck, disp = claim_key(c)
+        d['claims'].setdefault(ck, [disp, set()])[1].add(x['std'])
+
+COMPANY_SHORT = re.compile(r',?\s*(inc\.?|llc|l\.l\.c\.|ltd\.?|limited|corp\.?|corporation|co\.,? ?ltd\.?|company|gmbh|co\.)\s*$', re.I)
+BRAND_FIX = {'Kaz USA': 'PUR', 'Solventum Purification': 'Solventum (3M)', 'Amway Co., Limited': 'Amway', 'The Brita Products': 'Brita'}
+def short_company(c):
+    s = c.split(', DBA ')[-1].split(' a ')[0]
+    for k, v in BRAND_FIX.items():
+        if c.startswith(k): return v
+    s = re.sub(r'\s*\(.*?\)', '', s)
+    for _ in range(2): s = COMPANY_SHORT.sub('', s).strip(' ,')
+    return s
+
+P = []
+used = set()
+for d in prods.values():
+    d['type'] = ptype(d['types'], d['stds'])
+    d['brand'] = short_company(d['company'])
+    gal = num(d['extra'].get('(gallons)')); gpm = num(d['extra'].get('(gpm)')); gpd = num(d['extra'].get('Rate (gpd)'))
+    d['gal'], d['gpm'], d['gpd'] = gal, gpm, gpd
+    d['element'] = d['extra'].get('Element') or d['extra'].get('Module') or ''
+    ck = set(d['claims'])
+    health = {k for k in ck if k not in AESTHETIC}
+    # ---- Filter Score (0-100), see /methodology/ ----
+    pr = sum(v for k, v in PRIORITY.items() if k in ck)
+    if 'total-pfas' in ck: pr += 0  # already counted
+    s_health = min(40, pr) + min(5, len(health - set(PRIORITY)) / 20 * 5)
+    s_cert = min(15, (3 if '042' in d['stds'] else 0) + (5 if '053' in d['stds'] else 0) + (4 if '058' in d['stds'] else 0)
+                 + (3 if '401' in d['stds'] else 0) + (2 if ('055' in d['stds'] or '044' in d['stds'] or '177' in d['stds']) else 0))
+    if d['type'] == 'reverse-osmosis': s_cap = 15
+    elif gal: s_cap = max(0, min(20, (math.log10(gal) - math.log10(40)) / (math.log10(100000) - math.log10(40)) * 20))
+    else: s_cap = 8
+    if gpd: s_flow = min(10, gpd / 75 * 10)
+    elif gpm: s_flow = min(10, 4 + gpm * 6)
+    else: s_flow = 4
+    s_aes = (4 if 'chlorine' in ck else 0) + (3 if 'taste-and-odor' in ck else 0) + (3 if 'chloramine' in ck else 0)
+    d['parts'] = dict(health=round(s_health, 1), cert=s_cert, capacity=round(s_cap, 1), flow=round(s_flow, 1), aesthetic=s_aes)
+    d['score'] = round(s_health + s_cert + s_cap + s_flow + s_aes)
+    base = slugify(f"{d['brand']} {d['model']}")
+    slug = base; i = 2
+    while slug in used: slug = f'{base}-{i}'; i += 1
+    used.add(slug); d['slug'] = slug
+    P.append(d)
+P.sort(key=lambda d: (-d['score'], d['brand'], d['model']))
+CONSUMER = [d for d in P if d['type'] not in ('commercial', 'other')]
+by_claim = collections.defaultdict(list); claim_disp = {}
+for d in P:
+    for k, (disp, _) in d['claims'].items():
+        by_claim[k].append(d); claim_disp.setdefault(k, disp)
+by_type = collections.defaultdict(list)
+for d in P: by_type[d['type']].append(d)
+by_brand = collections.defaultdict(list)
+for d in P: by_brand[d['brand']].append(d)
+brand_slug = {b: slugify(b) for b in by_brand}
+
+# ---------------- utilities ----------------
+EPA_LIMIT = {'PFOA': 0.004, 'PFOS': 0.004, 'PFHxS': 0.010, 'PFNA': 0.010, 'HFPO-DA': 0.010}  # ug/L (MCLs, April 2024 rule)
+FIRM = {'PFOA', 'PFOS'}  # EPA said in 2025 it will keep these; the other three are under reconsideration
+HRL = {'lithium': 10.0, 'PFBS': 2.0}  # EPA health reference levels, ug/L
+UCMR_TO_CLAIM = {'PFOA': ['pfoa', 'total-pfas'], 'PFOS': ['pfos', 'total-pfas'], 'lithium': []}
+PFAS = lambda c: c != 'lithium'
+STATES = {'AL':'Alabama','AK':'Alaska','AZ':'Arizona','AR':'Arkansas','CA':'California','CO':'Colorado','CT':'Connecticut','DE':'Delaware','DC':'District of Columbia','FL':'Florida','GA':'Georgia','HI':'Hawaii','ID':'Idaho','IL':'Illinois','IN':'Indiana','IA':'Iowa','KS':'Kansas','KY':'Kentucky','LA':'Louisiana','ME':'Maine','MD':'Maryland','MA':'Massachusetts','MI':'Michigan','MN':'Minnesota','MS':'Mississippi','MO':'Missouri','MT':'Montana','NE':'Nebraska','NV':'Nevada','NH':'New Hampshire','NJ':'New Jersey','NM':'New Mexico','NY':'New York','NC':'North Carolina','ND':'North Dakota','OH':'Ohio','OK':'Oklahoma','OR':'Oregon','PA':'Pennsylvania','RI':'Rhode Island','SC':'South Carolina','SD':'South Dakota','TN':'Tennessee','TX':'Texas','UT':'Utah','VT':'Vermont','VA':'Virginia','WA':'Washington','WV':'West Virginia','WI':'Wisconsin','WY':'Wyoming','PR':'Puerto Rico','GU':'Guam','VI':'U.S. Virgin Islands','AS':'American Samoa','MP':'Northern Mariana Islands'}
+def tcase(s):
+    s = re.sub(r'\s+', ' ', s or '').strip()
+    if not s: return s
+    w = []
+    for t in s.lower().split(' '):
+        if t in ('of', 'and', 'the', 'at', 'in', 'on'): w.append(t)
+        elif re.fullmatch(r'(wsc|mud|pud|wsd|cws|ws|wd|wa|sud|fwsd|usd|llc|inc|lp|wcid|msd|psd|gu|ii|iii|iv|wtp|rwa|rws|sd|cwd|mwd|ud)', t): w.append(t.upper())
+        else: w.append(t[:1].upper() + t[1:])
+    out = ' '.join(w)
+    return out[:1].upper() + out[1:]
+
+U = []
+for pwsid, u in (UCMR or {}).items():
+    st = u['state'] if u['state'] in STATES else (pwsid[:2] if pwsid[:2] in STATES else '')
+    if not st: continue
+    sd = SDWIS.get(pwsid, {})
+    u['pwsid'] = pwsid; u['st'] = st; u['name'] = tcase(u['name'])
+    cities = [tcase(c) for c in sd.get('cities', []) if c]
+    city = cities[0] if cities else tcase(sd.get('city', '')) or ''
+    u['city'] = city; u['cities'] = cities; u['pop'] = sd.get('pop') or 0; u['src'] = sd.get('src', '')
+    u['counties'] = sd.get('counties', [])
+    det = {c: a for c, a in u['c'].items() if a[1] > 0}
+    u['det'] = det
+    over = {c: a[2] / EPA_LIMIT[c] for c, a in det.items() if c in FIRM and a[2] >= EPA_LIMIT[c]}
+    u['over2'] = {c: a[2] / EPA_LIMIT[c] for c, a in det.items() if c in EPA_LIMIT and c not in FIRM and a[2] >= EPA_LIMIT[c]}
+    u['over'] = over
+    u['npfas'] = sum(1 for c in det if PFAS(c))
+    u['slug'] = slugify(f"{city or u['name']} {pwsid}") if city and slugify(city) not in slugify(u['name']) else slugify(f"{u['name']} {pwsid}")
+    U.append(u)
+U.sort(key=lambda u: (-u['pop'], u['name']))
+by_state = collections.defaultdict(list)
+for u in U: by_state[u['st']].append(u)
+
+# ---------------- HTML shell ----------------
+CSS = """:root{--bg:#f6f9fc;--card:#fff;--ink:#0f2233;--mute:#5b6b7a;--line:#dde6ee;--brand:#0b6bcb;--brand2:#0a4f96;--ok:#11845b;--warn:#b25e00;--bad:#c0262d;--chip:#eaf3fc}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1620;--card:#132130;--ink:#e6eef5;--mute:#9db0c2;--line:#22364a;--brand:#4aa3ff;--brand2:#8cc4ff;--chip:#17324d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--brand)}header.top{background:var(--card);border-bottom:1px solid var(--line)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}.nav{display:flex;gap:18px;align-items:center;height:58px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;text-decoration:none;color:var(--ink)}.logo b{color:var(--brand)}.nav a.n{color:var(--mute);text-decoration:none;font-size:15px}
+h1{font-size:30px;line-height:1.25;margin:22px 0 8px}h2{font-size:21px;margin:30px 0 10px}.lede{color:var(--mute);font-size:17px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+.crumbs{font-size:13px;color:var(--mute);margin-top:14px}.crumbs a{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+.tw{overflow-x:auto}.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:2px 10px;margin:2px 4px 2px 0;font-size:13px;color:var(--ink);text-decoration:none}
+.score{display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:30px;border-radius:8px;font-weight:800;color:#fff;background:var(--brand)}
+.s-hi{background:var(--ok)}.s-mid{background:var(--brand)}.s-lo{background:#7a8a99}
+.big{font-size:40px;min-width:88px;height:64px;border-radius:14px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
+.bad{color:var(--bad);font-weight:700}.ok{color:var(--ok);font-weight:700}.warn{color:var(--warn);font-weight:700}.mute{color:var(--mute)}
+.btn{display:inline-block;background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700;text-decoration:none;cursor:pointer;font-size:15px}
+.btn.alt{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+.search{position:relative}.res{position:absolute;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:8px;z-index:5;max-height:360px;overflow:auto}.res a{display:block;padding:8px 12px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)}.res a small{color:var(--mute)}
+.alert{border-left:4px solid var(--bad)}.good{border-left:4px solid var(--ok)}footer{color:var(--mute);font-size:13px;padding:30px 0;border-top:1px solid var(--line);margin-top:40px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.form-grid{grid-template-columns:1fr}h1{font-size:25px}}
+.disc{font-size:12px;color:var(--mute)}"""
+
+def gtm_head(): return (f"<script>(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':new Date().getTime(),event:'gtm.js'}});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{A.gtm_id}');</script>" if A.gtm_id else '')
+def gtm_body(): return (f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={A.gtm_id}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>' if A.gtm_id else '')
+
+PAGES = []
+def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False, prio='0.5'):
+    url = SITE + path
+    cr = ''
+    if crumbs:
+        cr = '<div class="crumbs">' + ' › '.join(f'<a href="{h}">{esc(t)}</a>' if h else esc(t) for t, h in crumbs) + '</div>'
+        bl = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": t, **({"item": SITE + h} if h else {})} for i, (t, h) in enumerate(crumbs)]}
+        jsonld = (jsonld or []) + [bl]
+    ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
+    doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{gtm_head()}<title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{url}">
+{'<meta name="robots" content="noindex,follow">' if noindex else ''}<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{url}"><meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z' fill='%230b6bcb'/%3E%3C/svg%3E">
+<style>{CSS}</style>{ld}</head><body>{gtm_body()}
+<header class="top"><div class="wrap nav"><a class="logo" href="/">Water<b>Filter</b>DB</a><a class="n" href="/water/">Tap water by city</a><a class="n" href="/contaminant/">Contaminants</a><a class="n" href="/type/">Filter types</a><a class="n" href="/methodology/">How we score</a></div></header>
+<main class="wrap">{cr}{body}</main>
+<footer><div class="wrap">{NAME} is an independent database built from public records: NSF International certification listings and U.S. EPA drinking-water monitoring data (UCMR 5, SDWIS). We are not affiliated with NSF or EPA. Listings change; always confirm a certification on <a href="https://info.nsf.org/Certified/DWTU/">info.nsf.org</a>. Some links are affiliate links: we may earn a commission at no extra cost to you. Scores never depend on commissions.<br><a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/get-quote/">Whole-house quote</a> · Data updated {TODAY:%B %Y}</div></footer></body></html>"""
+    fp = os.path.join(A.out, path.strip('/'), 'index.html') if path != '/' else os.path.join(A.out, 'index.html')
+    os.makedirs(os.path.dirname(fp), exist_ok=True)
+    open(fp, 'w', encoding='utf-8').write(doc)
+    if not noindex: PAGES.append((path, prio))
+
+def sc(s, big=False):
+    cls = 's-hi' if s >= 60 else ('s-mid' if s >= 35 else 's-lo')
+    return f'<span class="score {cls}{" big" if big else ""}" title="Filter Score {s}/100">{s}</span>'
+def buy_link(d, label='Check price'):
+    q = re.sub(r'\s+', '+', f"{d['brand']} {d['model']} water filter")
+    tag = f'&tag={A.amazon_tag}' if A.amazon_tag else ''
+    return f'<a class="btn alt" rel="sponsored nofollow noopener" target="_blank" href="https://www.amazon.com/s?k={esc(q)}{tag}">{label}</a>'
+def plink(d): return f'<a href="/filter/{d["slug"]}/">{esc(d["brand"])} {esc(d["model"])}</a>'
+def ptable(ds, limit=None, show_type=True, extra_col=None):
+    rows = []
+    for d in ds[:limit] if limit else ds:
+        key = ', '.join(cname(k, d['claims'][k][0]) for k in PRIORITY if k in d['claims'])
+        rows.append(f"<tr><td>{sc(d['score'])}</td><td>{plink(d)}{'<br><span class=mute>' + esc(TYPE_LABEL.get(d['type'], '')) + '</span>' if show_type else ''}</td>"
+                    f"<td>{esc(key) or '<span class=mute>aesthetic only</span>'}</td><td>{fmt_cap(d)}</td>{('<td>' + extra_col(d) + '</td>') if extra_col else ''}</tr>")
+    return (f'<div class="tw"><table><tr><th>Score</th><th>Product</th><th>Key certified reductions</th><th>Capacity</th>{"<th></th>" if extra_col else ""}</tr>'
+            + ''.join(rows) + '</table></div>')
+def fmt_cap(d):
+    if d['gpd']: return f"{d['gpd']:g} gal/day"
+    if d['gal']: return f"{d['gal']:,.0f} gal"
+    return '<span class="mute">n/a</span>'
+def lead_form(context, title='Get free quotes for whole-house water treatment', sub='Local water-treatment pros send you a quote based on your water report. Free, no obligation.'):
+    return f"""<div class="card" id="quote"><h2 style="margin-top:0">{esc(title)}</h2><p class="mute">{esc(sub)}</p>
+<form class="lf" onsubmit="return wfLead(this)"><div class="form-grid"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="Email" required>
+<input name="phone" placeholder="Phone (optional)"><input name="company" placeholder="ZIP code" required pattern="[0-9]{{5}}">
+<select name="need"><option>Whole-house filtration</option><option>Reverse osmosis install</option><option>Water softener</option><option>Water testing</option><option>Not sure yet</option></select>
+<select name="timeline"><option>As soon as possible</option><option>Within 3 months</option><option>Just researching</option></select></div>
+<input type="text" name="company_fax" style="display:none" tabindex="-1" autocomplete="off"><input type="hidden" name="device" value="{esc(context)}">
+<p><button class="btn" type="submit">Get my free quotes</button> <span class="lfmsg mute"></span></p><p class="disc">By submitting you agree that we may share your request with up to 3 local water-treatment companies who may contact you.</p></form></div>
+<script>function wfLead(f){{var d={{}};new FormData(f).forEach(function(v,k){{d[k]=v}});d.page=location.pathname;d.need='[water] '+d.need;var m=f.querySelector('.lfmsg');m.textContent='Sending...';
+fetch('{A.lead_endpoint}',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(d)}}).then(function(r){{return r.json()}}).then(function(j){{if(j.ok){{f.innerHTML='<p class=ok>Thanks! Local pros will contact you shortly.</p>';window.dataLayer&&dataLayer.push({{event:'generate_lead',lead_type:'water'}})}}else m.textContent=j.error||'Please check the form'}}).catch(function(){{m.textContent='Network error, please try again'}});return false}}</script>"""
+
+def fmt_ppt(v): return f'{v * 1000:,.1f} ppt' if v < 1 else f'{v:,.1f} µg/L'
+
+# ---------------- filter pages ----------------
+for d in P:
+    ck = d['claims']
+    noindex = d['type'] == 'commercial'
+    pri = [k for k in PRIORITY if k in ck]
+    title = f"{d['brand']} {d['model']}: NSF Certified Contaminants & Score"
+    if len(title) > 68: title = f"{d['brand']} {d['model']} NSF Certification"
+    keyw = ', '.join(cname(k, ck[k][0]) for k in pri[:4])
+    desc = (f"{d['brand']} {d['model']} ({TYPE_LABEL.get(d['type'], 'filter').lower().rstrip('s')}) is NSF certified to reduce {len(ck)} contaminants"
+            + (f" including {keyw}" if keyw else '') + f". Filter Score {d['score']}/100 from the official NSF listing.")
+    parts = d['parts']
+    pbar = ''.join(f'<tr><td>{lab}</td><td style="width:50%"><div class="bar"><i style="width:{parts[k] / mx * 100:.0f}%"></i></div></td><td>{parts[k]:g} / {mx}</td></tr>'
+                   for k, lab, mx in [('health', 'Health contaminants', 45), ('capacity', 'Capacity', 20), ('cert', 'Certification depth', 15), ('flow', 'Flow rate', 10), ('aesthetic', 'Taste, chlorine & chloramine', 10)])
+    rows = ''.join(f"<tr><td><a href='/contaminant/{k}/'>{esc(cname(k, v[0]))}</a></td><td>{', '.join(esc(STD_NAME.get(s, s)) for s in sorted(v[1]))}</td></tr>"
+                   for k, v in sorted(ck.items(), key=lambda kv: (kv[0] not in PRIORITY, kv[0] in AESTHETIC, kv[1][0])))
+    missing = [k for k in ('lead', 'total-pfas', 'pfoa', 'microplastics', 'fluoride', 'arsenic') if k not in ck]
+    specs = ''.join(f'<tr><th>{a}</th><td>{b}</td></tr>' for a, b in [
+        ('Certificate holder', f"<a href='/brand/{brand_slug[d['brand']]}/'>{esc(d['company'])}</a>"), ('Type', esc(TYPE_LABEL.get(d['type'], 'Other'))),
+        ('Replacement element', esc(d['element']) or '<span class=mute>not listed</span>'), ('Rated capacity', fmt_cap(d)),
+        ('Flow rate', f"{d['gpm']:g} gpm" if d['gpm'] else '<span class=mute>n/a</span>'), ('Standards', ', '.join(esc(STD_NAME.get(s, s)) for s in sorted(d['stds']))),
+        ('Listed product type', esc('; '.join(sorted(d['types']))))])
+    sim = [x for x in by_type[d['type']] if x is not d][:8]
+    better = [x for x in sim if x['score'] > d['score']][:5]
+    body = f"""<h1>{esc(d['brand'])} {esc(d['model'])}</h1><p class="lede">{esc(TYPE_LABEL.get(d['type'], ''))} · NSF certified to reduce {plural(len(ck), 'contaminant')}</p>
+<div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">{sc(d['score'], True)}<div style="flex:1;min-width:220px"><b>Filter Score {d['score']}/100</b><br><span class="mute">Calculated only from the official NSF listing: what it is certified to remove, capacity and flow. <a href="/methodology/">How we score</a></span></div><div>{'' if noindex else buy_link(d)}</div></div>
+<div class="card"><table>{pbar}</table></div>
+<h2>Certified contaminant reductions</h2><div class="tw"><table><tr><th>Contaminant</th><th>Certified under</th></tr>{rows}</table></div>
+{('<p class="mute">Not certified for: ' + ', '.join(f"<a href='/contaminant/{k}/'>{esc(cname(k, claim_disp.get(k, k)))}</a>" for k in missing if k in claim_disp) + '. A product can only claim reductions it was tested and certified for.</p>') if missing else ''}
+<h2>Specifications</h2><div class="tw"><table>{specs}</table></div>
+{('<h2>Higher-scoring ' + esc(TYPE_LABEL.get(d['type'], '').lower()) + '</h2>' + ptable(better, show_type=False)) if better else ''}
+{lead_form(d['brand'] + ' ' + d['model']) if d['type'] in INSTALL_TYPES else ''}
+<p class="disc">Source: NSF International official listing, retrieved {TODAY:%B %-d, %Y}. Confirm current status at <a rel="nofollow" href="https://info.nsf.org/Certified/DWTU/">info.nsf.org</a>.</p>"""
+    ld = [{"@context": "https://schema.org", "@type": "Product", "name": f"{d['brand']} {d['model']}", "brand": {"@type": "Brand", "name": d['brand']},
+           "category": TYPE_LABEL.get(d['type'], 'Water filter'), "description": desc, "mpn": d['model'][:60]}]
+    page(f"/filter/{d['slug']}/", title, desc, body, [('Home', '/'), (TYPE_LABEL.get(d['type'], 'Other'), f"/type/{d['type']}/"), (d['model'], None)], ld, noindex, '0.5')
+
+# ---------------- type pages ----------------
+type_order = ['pitcher', 'faucet', 'countertop', 'under-sink', 'under-sink-tap', 'reverse-osmosis', 'refrigerator', 'whole-house', 'softener', 'shower', 'uv', 'commercial', 'other']
+cards = []
+for t in type_order:
+    ds = by_type.get(t)
+    if not ds: continue
+    lab = TYPE_LABEL[t]
+    pf = sum(1 for d in ds if 'total-pfas' in d['claims'] or 'pfoa' in d['claims'])
+    ld_ = sum(1 for d in ds if 'lead' in d['claims'])
+    body = f"""<h1>Best NSF-certified {esc(lab.lower())}, ranked</h1><p class="lede">{esc(TYPE_INTRO.get(t, ''))}</p>
+<div class="card">{plural(len(ds), 'certified product')} · {pf:,} certified for PFAS · {ld_:,} certified for lead. Ranked by <a href="/methodology/">Filter Score</a>.</div>
+{ptable(ds, 300, show_type=False, extra_col=None if t == 'commercial' else (lambda d: buy_link(d, 'Price')))}
+{lead_form(lab) if t in INSTALL_TYPES else ''}"""
+    page(f'/type/{t}/', f'Best NSF Certified {lab} ({TODAY.year}), Ranked by Score', f'{len(ds):,} NSF-certified {lab.lower()} ranked by a transparent score: certified contaminant reductions, capacity and flow. {pf} are certified for PFAS.',
+         body, [('Home', '/'), ('Filter types', '/type/'), (lab, None)], noindex=(t == 'commercial'), prio='0.8')
+    cards.append(f'<a class="card" style="text-decoration:none;color:inherit;margin:0" href="/type/{t}/"><b>{esc(lab)}</b><br><span class="mute">{len(ds):,} products</span></a>')
+page('/type/', 'Water Filter Types: NSF Certified Products by Type', 'Browse every NSF-certified water filter by type: pitchers, faucet, under-sink, reverse osmosis, refrigerator, whole-house and softeners.',
+     f'<h1>Water filters by type</h1><div class="grid">{"".join(cards)}</div>', [('Home', '/'), ('Filter types', None)], prio='0.7')
+
+# ---------------- contaminant pages ----------------
+UCMR_CLAIM = {'pfoa': 'PFOA', 'pfos': 'PFOS'}
+clinks = []
+for k, ds in sorted(by_claim.items(), key=lambda kv: -len(kv[1])):
+    disp = cname(k, claim_disp[k]); cons = [d for d in ds if d['type'] not in ('commercial', 'other')]
+    if not cons: cons = ds
+    tcount = collections.Counter(d['type'] for d in cons)
+    tsum = ', '.join(f"{n:,} {TYPE_LABEL.get(t, t).lower()}" for t, n in tcount.most_common(4))
+    city_bit = ''
+    if k in ('pfoa', 'pfos', 'total-pfas'):
+        hits = [u for u in U if u['over']]
+        city_bit = (f'<div class="card alert"><b>{len(hits):,} U.S. water systems</b> measured PFOA or PFOS at or above EPA\'s 4.0 ppt limit in EPA\'s UCMR 5 testing. '
+                    f'<a href="/water/">Check your city</a>.</div>')
+    best_types = ', '.join(f"<a href='/type/{t}/'>{esc(TYPE_LABEL.get(t, t).lower())}</a>" for t, _ in tcount.most_common(3))
+    body = f"""<h1>Water filters certified to remove {esc(disp)}</h1><p class="lede">{esc(INFO.get(k, f'Every product in the NSF listings certified for {disp} reduction, ranked by Filter Score.'))}</p>{city_bit}
+<div class="card">{plural(len(cons), 'certified product')}: {esc(tsum)}. Most common types: {best_types}.</div>
+{ptable(cons, 300, extra_col=lambda d: '' if d['type'] == 'commercial' else buy_link(d, 'Price'))}
+<p class="disc">Only products whose NSF listing includes a {esc(disp)} reduction claim are shown. Marketing claims without certification are excluded.</p>"""
+    noidx = len(cons) < 2
+    page(f'/contaminant/{k}/', f'Best Water Filters for {disp} ({len(cons)} NSF Certified)', f'{len(cons):,} water filters certified by NSF to reduce {disp}, ranked by a transparent score. Pitchers, under-sink, RO and whole-house.',
+         body, [('Home', '/'), ('Contaminants', '/contaminant/'), (disp, None)], noindex=noidx, prio='0.8')
+    clinks.append((k, disp, len(cons)))
+page('/contaminant/', 'Water Contaminants: Find a Filter Certified to Remove Each One', 'Pick a contaminant (PFAS, lead, microplastics, fluoride, arsenic...) and see every NSF-certified filter that reduces it.',
+     '<h1>Find a filter by contaminant</h1><p class="lede">Each list shows only products with an NSF certification claim for that contaminant.</p><div class="card">'
+     + ''.join(f'<a class="chip" href="/contaminant/{k}/">{esc(d)} <span class="mute">{n}</span></a>' for k, d, n in clinks) + '</div>', [('Home', '/'), ('Contaminants', None)], prio='0.8')
+
+# ---------------- brand pages ----------------
+for b, ds in by_brand.items():
+    company = ds[0]['company']
+    tc = collections.Counter(d['type'] for d in ds)
+    body = f"""<h1>{esc(b)} water filters: NSF certified products</h1><p class="lede">{esc(company)} holds NSF certification for {plural(len(ds), 'product')}: {esc(', '.join(f'{n} {TYPE_LABEL.get(t, t).lower()}' for t, n in tc.most_common()))}.</p>
+{('<p><a rel="nofollow noopener" href="' + esc(ds[0]['site']) + '" target="_blank">Official website</a></p>') if ds[0]['site'] else ''}{ptable(ds)}"""
+    page(f'/brand/{brand_slug[b]}/', f'{b} Water Filters: {len(ds)} NSF Certified Products', f'All {len(ds)} {b} water filter products in the NSF certification listings, with certified contaminants and Filter Score.',
+         body, [('Home', '/'), ('Brands', '/brand/'), (b, None)], prio='0.6')
+page('/brand/', 'Water Filter Brands with NSF Certified Products', 'Every company holding NSF drinking-water treatment certifications.',
+     '<h1>Brands</h1><div class="card">' + ''.join(f'<a class="chip" href="/brand/{brand_slug[b]}/">{esc(b)} <span class="mute">{len(ds)}</span></a>' for b, ds in sorted(by_brand.items(), key=lambda kv: kv[0].lower())) + '</div>',
+     [('Home', '/'), ('Brands', None)], prio='0.5')
+
+# ---------------- utility pages ----------------
+def fit_filters(u, t=None, n=6):
+    need = set()
+    for c in u['det']:
+        need.update(UCMR_TO_CLAIM.get(c, ['total-pfas']) if PFAS(c) else [])
+    need.add('lead')  # service lines are outside UCMR; always relevant
+    def fit(d): return len(need & set(d['claims']))
+    pool = [d for d in CONSUMER if (t is None or d['type'] == t)]
+    pool.sort(key=lambda d: (-fit(d), -d['score']))
+    return [d for d in pool if fit(d)][:n], need
+
+def utility_page(u):
+    st = u['st']; city = u['city'] or u['name']; det = u['det']
+    rows = []
+    order = sorted(u['c'].items(), key=lambda kv: (-(kv[1][2] / EPA_LIMIT.get(kv[0], HRL.get(kv[0], 1))), kv[0]))
+    for c, a in order:
+        n, nd, mx, avg = a
+        lim = EPA_LIMIT.get(c); hrl = HRL.get(c)
+        if nd == 0: verdict = '<span class="mute">not detected</span>'
+        elif lim and mx >= lim and c in FIRM: verdict = f'<span class="bad">{mx / lim:.1f}x EPA limit</span>'
+        elif lim and mx >= lim: verdict = f'<span class="warn">{mx / lim:.1f}x 2024 EPA level*</span>'
+        elif hrl and mx >= hrl: verdict = f'<span class="warn">above EPA health reference</span>'
+        else: verdict = '<span class="warn">detected</span>' if (lim or hrl) else '<span class="warn">detected (no federal limit)</span>'
+        ref = fmt_ppt(lim) + (' (EPA limit)' if c in FIRM else ' (2024 EPA level*)') if lim else (fmt_ppt(hrl) + ' (health ref.)' if hrl else '—')
+        rows.append(f"<tr><td>{esc(c)}</td><td>{nd}/{n}</td><td>{fmt_ppt(mx) if nd else '—'}</td><td>{fmt_ppt(avg) if nd else '—'}</td><td>{ref}</td><td>{verdict}</td></tr>")
+    over = u['over']
+    pf = [c for c in det if PFAS(c)]
+    if over: head = f'<div class="card alert"><b class="bad">PFAS above EPA limits.</b> {esc(", ".join(f"{c} reached {fmt_ppt(det[c][2])}" for c in over))}. EPA\'s limit is 4.0 ppt for PFOA and PFOS (utilities must comply by 2029–2031).</div>'
+    elif pf: head = f'<div class="card"><b class="warn">PFAS detected below EPA limits.</b> {len(pf)} PFAS compound{"s" if len(pf) > 1 else ""} found at low levels: {esc(", ".join(pf))}.</div>'
+    elif u['over2']: head = f'<div class="card alert"><b class="warn">PFAS above 2024 EPA levels.</b> {esc(", ".join(f"{c} reached {fmt_ppt(det[c][2])}" for c in u["over2"]))}. PFOA and PFOS were below EPA limits.</div>'
+    else: head = '<div class="card good"><b class="ok">No PFAS detected</b> in EPA\'s UCMR 5 testing of this system.</div>'
+    li = det.get('lithium')
+    lith = f'<p>Lithium was detected at up to {li[2]:,.1f} µg/L{" (above EPA health reference level of 10 µg/L)" if li[2] >= 10 else ""}.</p>' if li else ''
+    fits, need = fit_filters(u)
+    picks = {t: fit_filters(u, t, 3)[0] for t in ('pitcher', 'under-sink-tap', 'reverse-osmosis', 'whole-house')}
+    pick_html = ''.join(f"<h3>{esc(TYPE_LABEL[t])}</h3>" + ptable(ds, show_type=False, extra_col=lambda d: buy_link(d, 'Price')) for t, ds in picks.items() if ds)
+    need_txt = ', '.join(cname(k, claim_disp.get(k, k)) for k in sorted(need))
+    served = ', '.join(u['cities'][:12]) if u['cities'] else ''
+    zips = u['zips']
+    pop = f"{u['pop']:,}" if u['pop'] else 'n/a'
+    src = {'SW': 'surface water', 'GW': 'groundwater', 'GU': 'groundwater under the influence of surface water', 'SWP': 'purchased surface water', 'GWP': 'purchased groundwater'}.get(u['src'], '')
+    title = f"{city}, {st} Tap Water: PFAS Test Results ({TODAY.year})" if u['city'] else f"{u['name']} ({st}) Water Quality: PFAS Test Results"
+    if over: desc = f"{u['name']} ({city}, {STATES[st]}) measured {', '.join(over)} above EPA limits in federal UCMR 5 testing. See every result and which filters are certified to remove it."
+    elif pf: desc = f"{u['name']} ({city}, {STATES[st]}): {len(pf)} PFAS detected in EPA UCMR 5 testing, below federal limits. Full results and certified filters."
+    else: desc = f"{u['name']} ({city}, {STATES[st]}): no PFAS detected in EPA UCMR 5 testing. Full results for 29 PFAS and lithium, plus certified filters."
+    body = f"""<h1>Is {esc(city)} tap water safe? PFAS & lithium test results</h1><p class="lede">{esc(u['name'])} · PWSID {u['pwsid']} · serves {pop} people{(' · ' + esc(src)) if src else ''}</p>{head}{lith}
+<h2>Results from EPA testing (UCMR 5, 2023–2025)</h2><div class="tw"><table><tr><th>Contaminant</th><th>Detections</th><th>Highest</th><th>Average when detected</th><th>Reference</th><th></th></tr>{''.join(rows)}</table></div>
+<p class="disc">* EPA set limits for PFHxS, PFNA and HFPO-DA (GenX) in 2024 and announced in 2025 that it plans to rescind them; PFOA and PFOS limits remain. ppt = parts per trillion (ng/L). UCMR 5 tested 29 PFAS and lithium at every system serving 3,300+ people. Lead is not part of UCMR 5: it usually comes from service lines and home plumbing, so test at your tap.</p>
+<h2>Filters certified for {esc(city)} water</h2><p>Based on what was found here, look for NSF certification for: <b>{esc(need_txt)}</b>. Ranked by how many of these they cover, then by Filter Score.</p>{pick_html}
+{lead_form(f"{u['name']} ({u['pwsid']})", f'Want PFAS removed from every tap in {city}?', 'Get free quotes from local whole-house and reverse-osmosis installers. No obligation.')}
+{('<h2>Areas served</h2><p>' + esc(served) + '</p>') if served else ''}{('<p class="mute">ZIP codes: ' + ', '.join(zips[:60]) + '</p>') if zips else ''}
+<p class="disc">Source: U.S. EPA Fifth Unregulated Contaminant Monitoring Rule (UCMR 5) occurrence data and SDWIS. Results are from samples at entry points to the distribution system. Contact {esc(u['name'])} for its latest Consumer Confidence Report.</p>"""
+    ld = [{"@context": "https://schema.org", "@type": "Dataset", "name": f"PFAS test results for {u['name']}", "description": desc, "creator": {"@type": "Organization", "name": "U.S. EPA"},
+           "spatialCoverage": f"{city}, {STATES[st]}", "license": "https://www.usa.gov/government-works"}]
+    page(f"/water/{st.lower()}/{u['slug']}/", title, desc, body, [('Home', '/'), ('Tap water', '/water/'), (STATES[st], f'/water/{st.lower()}/'), (city, None)], ld, prio='0.7')
+
+for u in U: utility_page(u)
+srows = []
+for st, us in sorted(by_state.items(), key=lambda kv: STATES[kv[0]]):
+    ov = sum(1 for u in us if u['over']); dt = sum(1 for u in us if u['npfas'])
+    tr = ''.join(f"<tr><td><a href='/water/{st.lower()}/{u['slug']}/'>{esc(u['city'] or u['name'])}</a><br><span class=mute>{esc(u['name'])}</span></td><td>{u['pop']:,}</td>"
+                 f"<td>{'<span class=bad>Above limit</span>' if u['over'] else ('<span class=warn>' + str(u['npfas']) + ' detected</span>' if u['npfas'] else '<span class=ok>None detected</span>')}</td></tr>" for u in us)
+    body = f"""<h1>{STATES[st]} tap water: PFAS results by city</h1><p class="lede">EPA tested {len(us):,} {STATES[st]} water systems for 29 PFAS and lithium. {ov:,} measured PFOA or PFOS above the 4.0 ppt limit; {dt:,} had at least one PFAS detected.</p>
+<div class="tw"><table><tr><th>City / utility</th><th>Population</th><th>PFAS</th></tr>{tr}</table></div>"""
+    page(f'/water/{st.lower()}/', f'{STATES[st]} Tap Water Quality: PFAS Results for {len(us):,} Water Systems', f'PFAS test results for {len(us):,} {STATES[st]} water systems from EPA UCMR 5. {ov} exceed EPA limits for PFOA or PFOS.',
+         body, [('Home', '/'), ('Tap water', '/water/'), (STATES[st], None)], prio='0.8')
+    srows.append(f"<tr><td><a href='/water/{st.lower()}/'>{STATES[st]}</a></td><td>{len(us):,}</td><td>{dt:,}</td><td class='bad'>{ov:,}</td></tr>")
+tot_over = sum(1 for u in U if u['over']); tot_det = sum(1 for u in U if u['npfas'])
+page('/water/', 'U.S. Tap Water PFAS Results by State and City', f'EPA PFAS test results for {len(U):,} U.S. water systems. {tot_over:,} measured PFOA or PFOS above EPA limits.',
+     f"""<h1>Tap water PFAS results by state</h1><p class="lede">EPA's UCMR 5 program tested every U.S. water system serving 3,300+ people. {tot_det:,} of {len(U):,} systems had PFAS detected; {tot_over:,} were at or above EPA's 4.0 ppt limit for PFOA or PFOS.</p>
+<div class="tw"><table><tr><th>State</th><th>Systems tested</th><th>PFAS detected</th><th>Above EPA limit</th></tr>{''.join(srows)}</table></div>""", [('Home', '/'), ('Tap water', None)], prio='0.9')
+
+# ---------------- search index ----------------
+idx = [[u['city'] or u['name'], u['name'], u['st'], f"/water/{u['st'].lower()}/{u['slug']}/", ' '.join(u['zips'][:40]), 'w'] for u in U]
+idx += [[f"{d['brand']} {d['model']}", TYPE_LABEL.get(d['type'], ''), '', f"/filter/{d['slug']}/", '', 'f'] for d in CONSUMER]
+idx += [[cname(k, d), 'contaminant', '', f'/contaminant/{k}/', '', 'c'] for k, d, n in clinks]
+json.dump(idx, open(os.path.join(A.out, 'search-index.json'), 'w'), separators=(',', ':'))
+
+# ---------------- home, methodology, about, quote ----------------
+top_pf = sorted([d for d in CONSUMER if 'total-pfas' in d['claims'] or 'pfoa' in d['claims']], key=lambda d: -d['score'])[:10]
+worst = sorted([u for u in U if u['over'] and u['pop'] >= 10000], key=lambda u: -max(u['over'].values()))[:12]
+SEARCH_JS = """<script>var IX=null;function q(v){var r=document.getElementById('res');v=v.trim().toLowerCase();if(v.length<2){r.innerHTML='';return}
+function go(){var out=[];for(var i=0;i<IX.length&&out.length<12;i++){var x=IX[i];if((x[0]+' '+x[1]+' '+x[2]).toLowerCase().indexOf(v)>=0||(/^\\d{5}$/.test(v)&&x[4].indexOf(v)>=0))out.push(x)}
+r.innerHTML=out.map(function(x){return '<a href="'+x[3]+'">'+x[0]+(x[2]?', '+x[2]:'')+' <small>'+(x[5]=='w'?'tap water · '+x[1]:x[1])+'</small></a>'}).join('')||'<a>No match</a>'}
+if(IX)go();else fetch('/search-index.json').then(function(r){return r.json()}).then(function(j){IX=j;go()})}</script>"""
+body = f"""<h1>What's in your tap water, and which filter actually removes it?</h1>
+<p class="lede">We match EPA test results for {len(U):,} U.S. water systems with {len(P):,} NSF-certified water filters, and score every filter on what it is certified to remove. No paid rankings.</p>
+<div class="card search"><input id="q" placeholder="Your city, ZIP code, or a filter model..." oninput="q(this.value)" autocomplete="off"><div id="res" class="res"></div></div>
+<div class="grid"><div class="card"><b class="bad" style="font-size:28px">{tot_over:,}</b><br>water systems at or above EPA's PFOA/PFOS limit</div>
+<div class="card"><b style="font-size:28px">{tot_det:,}</b><br>systems with PFAS detected</div><div class="card"><b style="font-size:28px">{len(by_claim.get('total-pfas', [])) + 0:,}</b><br>filters NSF certified for total PFAS</div></div>
+<h2>Highest PFAS readings in larger cities</h2><div class="tw"><table><tr><th>City</th><th>Utility</th><th>Highest vs EPA limit</th></tr>
+{''.join(f"<tr><td><a href='/water/{u['st'].lower()}/{u['slug']}/'>{esc(u['city'] or u['name'])}, {u['st']}</a></td><td>{esc(u['name'])}</td><td class='bad'>{max(u['over'].values()):.1f}x</td></tr>" for u in worst)}</table></div>
+<h2>Top-scoring filters certified for PFAS</h2>{ptable(top_pf, extra_col=lambda d: buy_link(d, 'Price'))}
+<h2>Browse</h2><div class="card">{''.join(f'<a class="chip" href="/type/{t}/">{esc(TYPE_LABEL[t])}</a>' for t in type_order if t in by_type and t not in ('commercial', 'other'))}</div>
+<div class="card">{''.join(f'<a class="chip" href="/contaminant/{k}/">{esc(cname(k, claim_disp[k]))}</a>' for k in PRIORITY if k in claim_disp)}<a class="chip" href="/contaminant/">All contaminants</a></div>{SEARCH_JS}"""
+page('/', f'{NAME}: Tap Water PFAS Results & NSF Certified Water Filters', f'Look up EPA PFAS test results for your city and compare {len(P):,} NSF-certified water filters by a transparent score.', body,
+     jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": SITE + '/'}], prio='1.0')
+meth = f"""<h1>How the Filter Score works</h1><p class="lede">Every score is computed only from the product's official NSF listing. Brands cannot pay to change it, and affiliate commissions play no part.</p>
+<div class="card"><table><tr><th>Component</th><th>Weight</th><th>How it is calculated</th></tr>
+<tr><td>Health contaminants</td><td>45</td><td>Points for certified reductions of priority contaminants: lead 8, total PFAS 6, PFOA 4, PFOS 4, arsenic 4, nitrate 3, fluoride 2, hexavalent chromium 2, microplastics 2, cysts 2, VOCs 2, mercury 1 (max 40), plus up to 5 for breadth of other health claims.</td></tr>
+<tr><td>Capacity</td><td>20</td><td>Rated gallons per cartridge on a log scale (40 gal = 0, 100,000 gal = 20). Reverse osmosis systems get 15; unlisted capacity gets 8.</td></tr>
+<tr><td>Certification depth</td><td>15</td><td>NSF/ANSI 53 = 5, 58 = 4, 42 = 3, 401 = 3, 44/55/177 = 2 (max 15).</td></tr>
+<tr><td>Flow rate</td><td>10</td><td>Gallons per minute (4 + 6 x gpm, max 10) or, for RO, gallons per day (75 gpd = 10). Gravity units get 4.</td></tr>
+<tr><td>Taste & disinfectants</td><td>10</td><td>Chlorine 4, taste & odor 3, chloramine 3.</td></tr></table></div>
+<h2>City match</h2><p>On each tap-water page we list the contaminants EPA detected there, add lead (which comes from pipes, not the plant), and rank filters first by how many of those they are certified for, then by Filter Score.</p>
+<h2>Data sources</h2><ul><li><a href="https://info.nsf.org/Certified/DWTU/">NSF International listings</a> for drinking water treatment units (standards 42, 44, 53, 55, 58, 177, 401, P231).</li>
+<li><a href="https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule">EPA UCMR 5 occurrence data</a>: 29 PFAS and lithium at every system serving 3,300+ people.</li><li>EPA SDWIS: population served, source water and cities served.</li></ul>
+<p>Limitations: some brands certify through other bodies (WQA, IAPMO, CSA) that are not yet included. A missing product is not necessarily uncertified.</p>"""
+page('/methodology/', 'How We Score Water Filters (Methodology)', 'The transparent formula behind the Filter Score: certified contaminants, capacity, certification depth, flow and taste.', meth, [('Home', '/'), ('Methodology', None)], prio='0.4')
+page('/about/', f'About {NAME}', f'{NAME} is an independent database of NSF-certified water filters and EPA tap-water test results.',
+     f'<h1>About {NAME}</h1><p>{NAME} turns two public datasets into one question: what is in my water, and which certified filter removes it? We are independent and not affiliated with NSF International or the U.S. EPA.</p><p>We earn money through affiliate links and by connecting homeowners with local water-treatment installers when they ask for a quote. Neither affects the scores.</p>', [('Home', '/'), ('About', None)], prio='0.3')
+page('/get-quote/', 'Free Whole-House Water Filter & Softener Quotes', 'Get free quotes from local water-treatment installers for whole-house filtration, reverse osmosis or a softener.',
+     '<h1>Get free quotes from local water-treatment pros</h1><p class="lede">Tell us your ZIP code and what you need. Up to 3 local installers will send a quote.</p>' + lead_form('get-quote page'), [('Home', '/'), ('Get a quote', None)], prio='0.6')
+
+# ---------------- sitemaps ----------------
+open(os.path.join(A.out, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
+chunks = [PAGES[i:i + 40000] for i in range(0, len(PAGES), 40000)]
+for i, ch in enumerate(chunks):
+    open(os.path.join(A.out, f'sitemap-{i + 1}.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        + ''.join(f'<url><loc>{SITE}{p}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>' for p, pr in ch) + '</urlset>')
+open(os.path.join(A.out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+    + ''.join(f'<sitemap><loc>{SITE}/sitemap-{i + 1}.xml</loc><lastmod>{TODAY}</lastmod></sitemap>' for i in range(len(chunks))) + '</sitemapindex>')
+open(os.path.join(A.out, '404.html'), 'w').write('<!doctype html><meta charset=utf-8><title>Not found</title><p style="font-family:system-ui;padding:40px">Page not found. <a href="/">Go to WaterFilterDB</a></p>')
+print(f'pages={len(PAGES)} products={len(P)} consumer={len(CONSUMER)} utilities={len(U)} contaminants={len(by_claim)} brands={len(by_brand)}')
