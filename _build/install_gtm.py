@@ -19,6 +19,12 @@ for path in ROOT.rglob("*.html"):
 
     # Remove any previous implementation of this container, then insert one canonical GTM snippet.
     updated = re.sub(
+        r"<script\b(?=[^>]*" + re.escape(CONTAINER) + r")[^>]*>.*?</script>",
+        "",
+        updated,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    updated = re.sub(
         r"<script\b[^>]*>.*?" + re.escape(CONTAINER) + r".*?</script>",
         "",
         updated,
