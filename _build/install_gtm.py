@@ -19,22 +19,22 @@ for path in ROOT.rglob("*.html"):
 
     # Remove any previous implementation of this container, then insert one canonical GTM snippet.
     updated = re.sub(
-        r"<script\\b[^>]*>.*?" + re.escape(CONTAINER) + r".*?</script>",
+        r"<script\b[^>]*>.*?" + re.escape(CONTAINER) + r".*?</script>",
         "",
         updated,
         flags=re.IGNORECASE | re.DOTALL,
     )
     # Remove the temporary gtag bootstrap that was added alongside the homepage-only tag.
     updated = re.sub(
-        r"<script>\\s*window\\.dataLayer\\s*=\\s*window\\.dataLayer\\s*\\|\\|\\s*\\[\\];\\s*"
-        r"function gtag\\(\\)\\{dataLayer\\.push\\(arguments\\);\\}\\s*"
-        r"gtag\\('js',\\s*new Date\\(\\)\\);\\s*</script>",
+        r"<script>\s*window\.dataLayer\s*=\s*window\.dataLayer\s*\|\|\s*\[\];\s*"
+        r"function gtag\(\)\{dataLayer\.push\(arguments\);\}\s*"
+        r"gtag\('js',\s*new Date\(\)\);\s*</script>",
         "",
         updated,
         flags=re.DOTALL,
     )
     updated = re.sub(
-        r"<noscript>\\s*<iframe[^>]*ns\\.html\\?id=" + re.escape(CONTAINER) + r".*?</noscript>",
+        r"<noscript>\s*<iframe[^>]*ns\.html\?id=" + re.escape(CONTAINER) + r".*?</noscript>",
         "",
         updated,
         flags=re.IGNORECASE | re.DOTALL,
@@ -42,7 +42,7 @@ for path in ROOT.rglob("*.html"):
 
     head_match = re.search(r"<head[^>]*>", updated, flags=re.IGNORECASE)
     if head_match:
-        updated = updated[:head_match.end()] + "\\n" + HEAD_SNIPPET + updated[head_match.end():]
+        updated = updated[:head_match.end()] + "\n" + HEAD_SNIPPET + updated[head_match.end():]
 
     body_match = re.search(r"<body[^>]*>", updated, flags=re.IGNORECASE)
     if body_match:
