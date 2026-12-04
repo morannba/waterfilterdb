@@ -18,7 +18,7 @@ import argparse, gzip, json, os, re, html, math, collections, datetime, shutil
 ap = argparse.ArgumentParser()
 ap.add_argument('data'); ap.add_argument('out')
 ap.add_argument('--site-url', default='https://waterfilterdb.com')
-ap.add_argument('--gtm-id', default='')
+ap.add_argument('--gtm-id', default='GTM-WJLNPS5L')
 ap.add_argument('--amazon-tag', default='')
 ap.add_argument('--lead-endpoint', default='https://check.growthwithmoran.com/api/device-lead')
 ap.add_argument('--name', default='WaterFilterDB')
@@ -252,7 +252,7 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False, prio=
             {"@type": "ListItem", "position": i + 1, "name": t, **({"item": SITE + h} if h else {})} for i, (t, h) in enumerate(crumbs)]}
         jsonld = (jsonld or []) + [bl]
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
-    doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    doc = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">{'<meta name="google-site-verification" content="NH1l3OArA3NaPFQfxw2TNYu-IKyJOjhCTLdNKMpyAWI" />' if path == '/' else ''}<meta name="viewport" content="width=device-width,initial-scale=1">
 {gtm_head()}<title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{url}">
 {'<meta name="robots" content="noindex,follow">' if noindex else ''}<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{url}"><meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z' fill='%230b6bcb'/%3E%3C/svg%3E">
