@@ -1,0 +1,32 @@
+name: Install Google Tag Manager
+
+on:
+  push:
+    branches:
+      - claude/project-thread-by5c2w
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install-gtm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out site
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Install GTM on every HTML page
+        run: python3 _build/install_gtm.py
+      - name: Commit updated pages
+        run: |
+          if git diff --quiet -- '*.html'; then
+            echo "All HTML pages already have the GTM container."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.html'
+          git commit -m "Install GTM container across all static pages"
+          git push
