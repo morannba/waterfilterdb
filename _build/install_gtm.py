@@ -43,10 +43,14 @@ for path in ROOT.rglob("*.html"):
     head_match = re.search(r"<head[^>]*>", updated, flags=re.IGNORECASE)
     if head_match:
         updated = updated[:head_match.end()] + "\n" + HEAD_SNIPPET + updated[head_match.end():]
+    else:
+        updated = HEAD_SNIPPET + updated
 
     body_match = re.search(r"<body[^>]*>", updated, flags=re.IGNORECASE)
     if body_match:
         updated = updated[:body_match.end()] + BODY_SNIPPET + updated[body_match.end():]
+    elif "</title>" in updated:
+        updated = updated.replace("</title>", "</title>" + BODY_SNIPPET, 1)
 
     if path.relative_to(ROOT).as_posix() == "index.html" and VERIFICATION not in updated:
         updated = updated.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + VERIFICATION, 1)
