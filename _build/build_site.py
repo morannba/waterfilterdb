@@ -20,7 +20,8 @@ ap.add_argument('data'); ap.add_argument('out')
 ap.add_argument('--site-url', default='https://waterfilterdb.com')
 ap.add_argument('--gtm-id', default='GTM-WJLNPS5L')
 ap.add_argument('--amazon-tag', default='')
-ap.add_argument('--lead-endpoint', default='https://check.growthwithmoran.com/api/device-lead')
+ap.add_argument('--lead-endpoint', default='https://api.web3forms.com/submit')
+ap.add_argument('--web3forms-key', default='4787cd2e-e46f-48c2-aabe-cf38d67b1ad3')
 ap.add_argument('--name', default='WaterFilterDB')
 A = ap.parse_args()
 SITE = A.site_url.rstrip('/'); NAME = A.name
@@ -288,13 +289,13 @@ def fmt_cap(d):
 def lead_form(context, title='Get free quotes for whole-house water treatment', sub='Local water-treatment pros send you a quote based on your water report. Free, no obligation.'):
     return f"""<div class="card" id="quote"><h2 style="margin-top:0">{esc(title)}</h2><p class="mute">{esc(sub)}</p>
 <form class="lf" onsubmit="return wfLead(this)"><div class="form-grid"><input name="name" placeholder="Name" required><input name="email" type="email" placeholder="Email" required>
-<input name="phone" placeholder="Phone (optional)"><input name="company" placeholder="ZIP code" required pattern="[0-9]{{5}}">
+<input name="phone" placeholder="Phone (optional)"><input name="zip" placeholder="ZIP code" required pattern="[0-9]{{5}}">
 <select name="need"><option>Whole-house filtration</option><option>Reverse osmosis install</option><option>Water softener</option><option>Water testing</option><option>Not sure yet</option></select>
 <select name="timeline"><option>As soon as possible</option><option>Within 3 months</option><option>Just researching</option></select></div>
-<input type="text" name="company_fax" style="display:none" tabindex="-1" autocomplete="off"><input type="hidden" name="device" value="{esc(context)}">
+<input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off"><input type="hidden" name="device" value="{esc(context)}">
 <p><button class="btn" type="submit">Get my free quotes</button> <span class="lfmsg mute"></span></p><p class="disc">By submitting you agree that we may share your request with up to 3 local water-treatment companies who may contact you.</p></form></div>
-<script>function wfLead(f){{var d={{}};new FormData(f).forEach(function(v,k){{d[k]=v}});d.page=location.pathname;d.need='[water] '+d.need;var m=f.querySelector('.lfmsg');m.textContent='Sending...';
-fetch('{A.lead_endpoint}',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(d)}}).then(function(r){{return r.json()}}).then(function(j){{if(j.ok){{f.innerHTML='<p class=ok>Thanks! Local pros will contact you shortly.</p>';window.dataLayer&&dataLayer.push({{event:'generate_lead',lead_type:'water'}})}}else m.textContent=j.error||'Please check the form'}}).catch(function(){{m.textContent='Network error, please try again'}});return false}}</script>"""
+<script>function wfLead(f){{if(f.botcheck&&f.botcheck.checked)return false;var d={{}};new FormData(f).forEach(function(v,k){{d[k]=v}});d.access_key='{A.web3forms_key}';d.page=location.href;d.subject='waterfilterdb lead: '+d.need+' ('+d.zip+')';d.from_name='WaterFilterDB';d.botcheck='';var m=f.querySelector('.lfmsg');m.textContent='Sending...';
+fetch('{A.lead_endpoint}',{{method:'POST',headers:{{'Content-Type':'application/json','Accept':'application/json'}},body:JSON.stringify(d)}}).then(function(r){{return r.json()}}).then(function(j){{if(j.success){{f.innerHTML='<p class=ok>Thanks! Local pros will contact you shortly.</p>';window.dataLayer&&dataLayer.push({{event:'generate_lead',lead_type:'water'}})}}else m.textContent=j.message||'Please check the form'}}).catch(function(){{m.textContent='Network error, please try again'}});return false}}</script>"""
 
 def fmt_ppt(v): return f'{v * 1000:,.1f} ppt' if v < 1 else f'{v:,.1f} ppb'
 
