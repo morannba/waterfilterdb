@@ -1,0 +1,14 @@
+# Pings IndexNow after the sitemaps change. Reads urls.txt only; changes no files.
+name: indexnow
+on:
+  push:
+    branches: [claude/project-thread-by5c2w]
+    paths: ['sitemap*.xml']
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sleep 240  # let GitHub Pages publish first
+      - run: python3 _build/indexnow.py
