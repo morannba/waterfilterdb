@@ -23,6 +23,8 @@ ap.add_argument('--amazon-tag', default='')
 ap.add_argument('--lead-endpoint', default='https://api.web3forms.com/submit')
 ap.add_argument('--web3forms-key', default='4787cd2e-e46f-48c2-aabe-cf38d67b1ad3')
 ap.add_argument('--name', default='WaterFilterDB')
+ap.add_argument('--lastmod', default='2026-12-10', help='sitemap lastmod; bump only when page content really changes')
+ap.add_argument('--indexnow-key', default='b7e3c1f04a9d4e2f8c6a5d1e0f3b2a97')
 A = ap.parse_args()
 SITE = A.site_url.rstrip('/'); NAME = A.name
 TODAY = datetime.date.today()
@@ -173,7 +175,16 @@ by_type = collections.defaultdict(list)
 for d in P: by_type[d['type']].append(d)
 by_brand = collections.defaultdict(list)
 for d in P: by_brand[d['brand']].append(d)
-brand_slug = {b: slugify(b) for b in by_brand}
+brand_slug = {}
+for b in sorted(by_brand, key=lambda b: (-len(by_brand[b]), b)):
+    bs = slugify(b); i = 2
+    while bs in brand_slug.values(): bs = f'{slugify(b)}-{i}'; i += 1
+    brand_slug[b] = bs
+type_pos = {id(d): i for t, ds in by_type.items() for i, d in enumerate(ds)}
+brand_pos = {id(d): i for b, ds in by_brand.items() for i, d in enumerate(ds)}
+def around(lst, i, n):  # n items nearest to position i (excluding i), spreads internal links across the whole list
+    lo = max(0, min(i - n // 2, len(lst) - n - 1))
+    return [x for x in lst[lo:lo + n + 1] if x is not lst[i]][:n]
 
 # ---------------- utilities ----------------
 EPA_LIMIT = {'PFOA': 0.004, 'PFOS': 0.004, 'PFHxS': 0.010, 'PFNA': 0.010, 'HFPO-DA': 0.010}  # ug/L (MCLs, April 2024 rule)
@@ -258,7 +269,7 @@ def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False, prio=
 {'<meta name="robots" content="noindex,follow">' if noindex else ''}<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{url}"><meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C16 3 6 14 6 20a10 10 0 0 0 20 0C26 14 16 3 16 3z' fill='%230b6bcb'/%3E%3C/svg%3E">
 <style>{CSS}</style>{ld}</head><body>{gtm_body()}
-<header class="top"><div class="wrap nav"><a class="logo" href="/">Water<b>Filter</b>DB</a><a class="n" href="/water/">Tap water by city</a><a class="n" href="/contaminant/">Contaminants</a><a class="n" href="/type/">Filter types</a><a class="n" href="/methodology/">How we score</a></div></header>
+<header class="top"><div class="wrap nav"><a class="logo" href="/">Water<b>Filter</b>DB</a><a class="n" href="/water/">Tap water by city</a><a class="n" href="/contaminant/">Contaminants</a><a class="n" href="/type/">Filter types</a><a class="n" href="/brand/">Brands</a><a class="n" href="/methodology/">How we score</a></div></header>
 <main class="wrap">{cr}{body}</main>
 <footer><div class="wrap">{NAME} is an independent database built from public records: NSF International certification listings and U.S. EPA drinking-water monitoring data (UCMR 5, SDWIS). We are not affiliated with NSF or EPA. Listings change; always confirm a certification on <a href="https://info.nsf.org/Certified/DWTU/">info.nsf.org</a>. Some links are affiliate links: we may earn a commission at no extra cost to you. Scores never depend on commissions.<br><a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/privacy/">Privacy & affiliate disclosure</a> · <a href="/get-quote/">Whole-house quote</a> · Data updated {TODAY:%B %Y}</div></footer></body></html>"""
     fp = os.path.join(A.out, path.strip('/'), 'index.html') if path != '/' else os.path.join(A.out, 'index.html')
@@ -320,15 +331,16 @@ for d in P:
         ('Replacement element', esc(d['element']) or '<span class=mute>not listed</span>'), ('Rated capacity', fmt_cap(d)),
         ('Flow rate', f"{d['gpm']:g} gpm" if d['gpm'] else '<span class=mute>n/a</span>'), ('Standards', ', '.join(esc(STD_NAME.get(s, s)) for s in sorted(d['stds']))),
         ('Listed product type', esc('; '.join(sorted(d['types']))))])
-    sim = [x for x in by_type[d['type']] if x is not d][:8]
-    better = [x for x in sim if x['score'] > d['score']][:5]
+    tl = by_type[d['type']]; sim = around(tl, type_pos[id(d)], 10)
+    bl_ = by_brand[d['brand']]; same_brand = around(bl_, brand_pos[id(d)], 8) if len(bl_) > 1 else []
     body = f"""<h1>{esc(d['brand'])} {esc(d['model'])}</h1><p class="lede">{esc(TYPE_LABEL.get(d['type'], ''))} · NSF certified to reduce {plural(len(ck), 'contaminant')}</p>
 <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">{sc(d['score'], True)}<div style="flex:1;min-width:220px"><b>Filter Score {d['score']}/100</b><br><span class="mute">Calculated only from the official NSF listing: what it is certified to remove, capacity and flow. <a href="/methodology/">How we score</a></span></div><div>{'' if noindex else buy_link(d)}</div></div>
 <div class="card"><table>{pbar}</table></div>
 <h2>Certified contaminant reductions</h2><div class="tw"><table><tr><th>Contaminant</th><th>Certified under</th></tr>{rows}</table></div>
 {('<p class="mute">Not certified for: ' + ', '.join(f"<a href='/contaminant/{k}/'>{esc(cname(k, claim_disp.get(k, k)))}</a>" for k in missing if k in claim_disp) + '. A product can only claim reductions it was tested and certified for.</p>') if missing else ''}
 <h2>Specifications</h2><div class="tw"><table>{specs}</table></div>
-{('<h2>Higher-scoring ' + esc(TYPE_LABEL.get(d['type'], '').lower()) + '</h2>' + ptable(better, show_type=False)) if better else ''}
+{('<h2>Compare similar ' + esc(TYPE_LABEL.get(d['type'], '').lower()) + '</h2>' + ptable(sim, show_type=False)) if sim else ''}
+{('<h2>More from ' + esc(d['brand']) + '</h2><div class="card">' + ''.join(f'<a class="chip" href="/filter/{x["slug"]}/">{esc(x["model"])} <span class="mute">{x["score"]}</span></a>' for x in same_brand) + f' <a href="/brand/{brand_slug[d["brand"]]}/">All {len(bl_)} →</a></div>') if same_brand else ''}
 {lead_form(d['brand'] + ' ' + d['model']) if d['type'] in INSTALL_TYPES else ''}
 <p class="disc">Source: NSF International official listing, retrieved {TODAY:%B %-d, %Y}. Confirm current status at <a rel="nofollow" href="https://info.nsf.org/Certified/DWTU/">info.nsf.org</a>.</p>"""
     ld = [{"@context": "https://schema.org", "@type": "Product", "name": f"{d['brand']} {d['model']}", "brand": {"@type": "Brand", "name": d['brand']},
@@ -367,6 +379,11 @@ for k, ds in sorted(by_claim.items(), key=lambda kv: -len(kv[1])):
         hits = [u for u in U if u['over']]
         city_bit = (f'<div class="card alert"><b>{len(hits):,} U.S. water systems</b> measured PFOA or PFOS at or above EPA\'s 4.0 ppt limit in EPA\'s UCMR 5 testing. '
                     f'<a href="/water/">Check your city</a>.</div>')
+        uc = UCMR_CLAIM.get(k)
+        sel = [u for u in hits if (uc in u['over'] if uc else True)][:60]
+        if sel:
+            city_bit += (f'<details><summary>Largest water systems with {esc(uc or "PFOA or PFOS")} above the EPA limit ({len(sel)})</summary><div class="card">'
+                         + ''.join(f"<a class='chip' href='/water/{u['st'].lower()}/{u['slug']}/'>{esc(u['city'] or u['name'])}, {u['st']}</a>" for u in sel) + '</div></details>')
     best_types = ', '.join(f"<a href='/type/{t}/'>{esc(TYPE_LABEL.get(t, t).lower())}</a>" for t, _ in tcount.most_common(3))
     body = f"""<h1>Water filters certified to remove {esc(disp)}</h1><p class="lede">{esc(INFO.get(k, f'Every product in the NSF listings certified for {disp} reduction, ranked by Filter Score.'))}</p>{city_bit}
 <div class="card">{plural(len(cons), 'certified product')}: {esc(tsum)}. Most common types: {best_types}.</div>
@@ -402,6 +419,21 @@ def fit_filters(u, t=None, n=6):
     pool = [d for d in CONSUMER if (t is None or d['type'] == t)]
     pool.sort(key=lambda d: (not d['us'], -fit(d), -d['score']))
     return [d for d in pool if fit(d)][:n], need
+
+by_county = collections.defaultdict(list)
+for u in U:
+    for c in u['counties'][:1]: by_county[(u['st'], c)].append(u)
+state_pos = {id(u): i for st, us in by_state.items() for i, u in enumerate(us)}
+def nearby(u, n=10):
+    out = []
+    for c in u['counties'][:1]:
+        cl = by_county[(u['st'], c)]
+        out += around(cl, cl.index(u), n) if len(cl) > 1 else []
+    sl = by_state[u['st']]
+    for x in around(sl, state_pos[id(u)], n):
+        if len(out) >= n: break
+        if x not in out: out.append(x)
+    return out[:n]
 
 def utility_page(u):
     st = u['st']; city = u['city'] or u['name']; det = u['det']
@@ -450,6 +482,10 @@ def utility_page(u):
                 f'<p style="margin:10px 0 0">{buy_link(top)} <a class="btn" href="#quote">Whole-house quote</a> <a href="#filters">See all matches ↓</a></p></div>')
     else: todo = ''
     served = ', '.join(u['cities'][:12]) if u['cities'] else ''
+    nb = nearby(u)
+    nb_html = (f"<h2>Other water systems {'in ' + esc(u['counties'][0].title()) + ' County' if u['counties'] else 'nearby'}, {esc(STATES[st])}</h2><div class='card'>"
+               + ''.join(f"<a class='chip' href='/water/{x['st'].lower()}/{x['slug']}/'>{esc(x['city'] or x['name'])}{' <span class=bad>!</span>' if x['over'] else ''}</a>" for x in nb)
+               + f" <a href='/water/{st.lower()}/'>All {len(by_state[st]):,} in {esc(STATES[st])} →</a></div>") if nb else ''
     zips = u['zips']
     pop = f"{u['pop']:,}" if u['pop'] else 'n/a'
     src = {'SW': 'surface water', 'GW': 'groundwater', 'GU': 'groundwater under the influence of surface water', 'SWP': 'purchased surface water', 'GWP': 'purchased groundwater'}.get(u['src'], '')
@@ -463,7 +499,7 @@ def utility_page(u):
 <p class="disc">* EPA set limits for PFHxS, PFNA and HFPO-DA (GenX) in 2024 and announced in 2025 that it plans to rescind them; PFOA and PFOS limits remain. ppt = parts per trillion (ng/L). UCMR 5 tested 29 PFAS and lithium at every system serving 3,300+ people. Lead is not part of UCMR 5: it usually comes from service lines and home plumbing, so test at your tap.</p>
 <h2 id="filters">Filters certified for {esc(city)} water</h2><p>Based on what was found here, look for NSF certification for: <b>{esc(need_txt)}</b>. Ranked by how many of these they cover, then by Filter Score.</p>{pick_html}
 {lead_form(f"{u['name']} ({u['pwsid']})", f'Want PFAS removed from every tap in {city}?', 'Get free quotes from local whole-house and reverse-osmosis installers. No obligation.')}
-{('<h2>Areas served</h2><p>' + esc(served) + '</p>') if served else ''}{('<p class="mute">ZIP codes: ' + ', '.join(zips[:60]) + '</p>') if zips else ''}
+{('<h2>Areas served</h2><p>' + esc(served) + '</p>') if served else ''}{nb_html}{('<p class="mute">ZIP codes: ' + ', '.join(zips[:60]) + '</p>') if zips else ''}
 <p class="disc">Water system ID (PWSID): {u['pwsid']}. Source: U.S. EPA Fifth Unregulated Contaminant Monitoring Rule (UCMR 5) occurrence data and SDWIS. Results are from samples at entry points to the distribution system. Contact {esc(u['name'])} for its latest Consumer Confidence Report.</p>"""
     ld = [{"@context": "https://schema.org", "@type": "Dataset", "name": f"PFAS test results for {u['name']}", "description": desc, "creator": {"@type": "Organization", "name": "U.S. EPA"},
            "spatialCoverage": f"{city}, {STATES[st]}", "license": "https://www.usa.gov/government-works"}]
@@ -538,11 +574,22 @@ page('/privacy/', 'Privacy Policy & Affiliate Disclosure', f'How {NAME} handles 
 
 # ---------------- sitemaps ----------------
 open(os.path.join(A.out, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
-chunks = [PAGES[i:i + 40000] for i in range(0, len(PAGES), 40000)]
-for i, ch in enumerate(chunks):
-    open(os.path.join(A.out, f'sitemap-{i + 1}.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        + ''.join(f'<url><loc>{SITE}{p}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>' for p, pr in ch) + '</urlset>')
+# one sitemap per section, so Search Console shows indexed counts per page type
+for f in os.listdir(A.out):
+    if re.fullmatch(r'sitemap-.*\.xml', f): os.remove(os.path.join(A.out, f))
+sec = collections.defaultdict(list)
+for p, pr in PAGES:
+    s_ = p.strip('/').split('/')[0]
+    sec[s_ if s_ in ('filter', 'water', 'brand', 'contaminant', 'type') else 'pages'].append((p, pr))
+smaps = []
+for s_, ps in sorted(sec.items()):
+    for i in range(0, len(ps), 40000):
+        fn = f'sitemap-{s_}{"" if i == 0 else "-" + str(i // 40000 + 1)}.xml'; smaps.append(fn)
+        open(os.path.join(A.out, fn), 'w').write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            + ''.join(f'<url><loc>{SITE}{p}</loc><lastmod>{A.lastmod}</lastmod><priority>{pr}</priority></url>' for p, pr in ps[i:i + 40000]) + '</urlset>')
 open(os.path.join(A.out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-    + ''.join(f'<sitemap><loc>{SITE}/sitemap-{i + 1}.xml</loc><lastmod>{TODAY}</lastmod></sitemap>' for i in range(len(chunks))) + '</sitemapindex>')
+    + ''.join(f'<sitemap><loc>{SITE}/{fn}</loc><lastmod>{A.lastmod}</lastmod></sitemap>' for fn in smaps) + '</sitemapindex>')
+if A.indexnow_key: open(os.path.join(A.out, f'{A.indexnow_key}.txt'), 'w').write(A.indexnow_key)
+open(os.path.join(A.out, 'urls.txt'), 'w').write(''.join(f'{SITE}{p}\n' for p, _ in PAGES))
 open(os.path.join(A.out, '404.html'), 'w').write('<!doctype html><meta charset=utf-8><title>Not found</title><p style="font-family:system-ui;padding:40px">Page not found. <a href="/">Go to WaterFilterDB</a></p>')
 print(f'pages={len(PAGES)} products={len(P)} consumer={len(CONSUMER)} utilities={len(U)} contaminants={len(by_claim)} brands={len(by_brand)}')
