@@ -1,0 +1,50 @@
+{
+ "slug": "does-brita-remove-pfas",
+ "status": "published",
+ "date_published": "2026-12-11",
+ "title": "Does Brita Remove PFAS? What the Certifications Actually Say",
+ "h1": "Does Brita remove PFAS? What the certifications actually say",
+ "crumb": "Does Brita remove PFAS?",
+ "description": "The standard Brita filter is not certified for PFAS. The Elite filter has a PFOA/PFOS claim tested to 70 ppt, far above the EPA limit of 4 ppt. Here is what to buy instead.",
+ "link_from": [
+  "brand:Brita",
+  "contaminant:total-pfas",
+  "contaminant:pfoa",
+  "contaminant:pfos",
+  "type:pitcher"
+ ],
+ "lede": "Short answer: the standard Brita filter is not certified to remove PFAS. The Brita Elite filter carries a PFOA/PFOS claim, but it was tested to an old 70 ppt benchmark, while EPA's limit today is 4 ppt. If PFAS is your main worry, a filter certified for <a href=\"/contaminant/total-pfas/\">total PFAS</a> is the safer pick.",
+ "body": "<h2>Which Brita filter does what</h2>\n<div class=\"tw\"><table><tr><th>Filter</th><th>PFAS claim</th><th>Main certified claims</th></tr>\n<tr><td>Brita Standard (white, OB03)</td><td class=\"bad\">None</td><td>Chlorine taste and odor, some metals (NSF/ANSI 42 and 53)</td></tr>\n<tr><td>Brita Elite (blue, OB06, formerly Longlast+)</td><td class=\"warn\">PFOA and PFOS, tested to 70 ppt</td><td>Lead, chlorine, some pesticides and industrial chemicals</td></tr>\n<tr><td>Brita Hub countertop dispenser</td><td class=\"warn\">PFOA and PFOS, per Brita</td><td>Lead and other contaminants, per Brita</td></tr></table></div>\n<p>Brita says the Elite filter is certified by IAPMO R&amp;T against NSF/ANSI 53 for PFOA and PFOS. That is a real certification, but it comes from a different certifier, so the PFAS claim does not appear in the NSF listing (NSF lists the same OB06 filter for lead only). It is also limited to two compounds out of thousands of PFAS chemicals.</p>\n<h2>Why \"certified for PFOA/PFOS\" is not the same as \"safe for PFAS\"</h2>\n<p>The PFOA/PFOS test under NSF/ANSI 53 was built around EPA's old health advisory of 70 parts per trillion. A filter passes if it brings a high test dose down to 70 ppt or lower. In April 2024 EPA set enforceable limits of 4.0 ppt each for PFOA and PFOS. A filter that reaches 70 ppt can still leave water well above today's limit if your tap water starts high.</p>\n<p>The newer NSF claim to look for is <b>Total PFAS reduction</b>, which tests a whole panel of PFAS compounds at once. Only [[stat n_totalpfas]] consumer products in the NSF listings carry it right now, and none of them is a Brita.</p>\n<h2>What Brita products appear in the NSF listings</h2>\n<p>The NSF database lists [[stat n_brita_nsf]] products with Brita in the name, mostly under-sink and reverse osmosis systems made by Brita's licensees. None of them has a PFAS claim. Two Brita pitchers are listed, both for lead only:</p>\n[[products match=\"brita\" limit=\"8\"]]\n<h2>Filters that are NSF certified for PFAS</h2>\n<p>Across all [[stat n_consumer]] consumer products in the NSF listings, [[stat n_pfas_filters]] carry a PFOA, PFOS or total PFAS claim. Almost all of them are under-sink or countertop units, not pitchers. These are the top scorers:</p>\n[[products claim=\"total-pfas,pfoa,pfos\" limit=\"10\"]]\n<p>See the full ranked list on <a href=\"/contaminant/total-pfas/\">filters certified for total PFAS</a> and <a href=\"/contaminant/pfoa/\">filters certified for PFOA</a>.</p>\n<h2>Do you actually need a PFAS filter?</h2>\n<p>That depends on your water. EPA tested [[stat n_systems]] U.S. water systems for 29 PFAS between 2023 and 2025. [[stat n_detected]] had at least one PFAS detected and [[stat n_over]] had a sample at or above 4 ppt for PFOA or PFOS. Look up your city first:</p>\n[[search]]\n<p>If your utility shows no PFAS, a Brita for taste and chlorine is fine. If it shows PFOA or PFOS near or above 4 ppt, pick an under-sink filter certified for total PFAS, or ask a local installer about reverse osmosis or a whole-house system.</p>\n[[quote context=\"does-brita-remove-pfas\" title=\"Want PFAS out of every tap?\" sub=\"Get free quotes from local whole-house and reverse-osmosis installers. No obligation.\"]]",
+ "faq": [
+  {
+   "q": "Does the regular Brita pitcher filter remove PFAS?",
+   "a": "No. The standard Brita filter has no PFAS certification. It is certified for chlorine taste and odor and a few metals."
+  },
+  {
+   "q": "Does Brita Elite remove PFAS?",
+   "a": "Brita says the Elite filter is certified by IAPMO R&amp;T under NSF/ANSI 53 to reduce PFOA and PFOS. That test was designed around a 70 ppt benchmark, and it covers only two PFAS compounds. It is not certified for total PFAS."
+  },
+  {
+   "q": "What is the best pitcher for PFAS?",
+   "a": "Very few pitchers are NSF certified for PFAS. In the current NSF listings only [[stat n_pitcher_pfas]] pitcher carries a PFOA/PFOS claim. Under-sink filters certified for total PFAS are a more reliable choice."
+  }
+ ],
+ "sources": [
+  [
+   "NSF International: certified drinking water treatment units",
+   "https://info.nsf.org/Certified/DWTU/"
+  ],
+  [
+   "Brita: Elite filter performance data sheet (PFOA/PFOS)",
+   "https://www.brita.com/"
+  ],
+  [
+   "EPA: PFAS National Primary Drinking Water Regulation",
+   "https://www.epa.gov/sdwa/and-polyfluoroalkyl-substances-pfas"
+  ],
+  [
+   "EPA: UCMR 5 occurrence data",
+   "https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule"
+  ]
+ ]
+}
