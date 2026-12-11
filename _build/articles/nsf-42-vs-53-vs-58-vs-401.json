@@ -1,0 +1,49 @@
+{
+ "slug": "nsf-42-vs-53-vs-58-vs-401",
+ "status": "published",
+ "date_published": "2026-12-11",
+ "title": "NSF 42 vs 53 vs 58 vs 401: What the Numbers on a Water Filter Mean",
+ "h1": "NSF 42 vs 53 vs 58 vs 401: what the numbers on a water filter mean",
+ "crumb": "NSF standards explained",
+ "description": "NSF/ANSI 42 is taste, 53 is health, 58 is reverse osmosis, 401 is emerging contaminants. How to read a filter certification, with counts from the NSF listings.",
+ "link_from": [
+  "type:reverse-osmosis",
+  "type:under-sink",
+  "type:under-sink-tap",
+  "type:faucet",
+  "type:countertop",
+  "type:softener",
+  "type:shower",
+  "type:uv"
+ ],
+ "lede": "The NSF/ANSI number tells you what kind of test a filter passed. The short version: <b>42</b> is taste and chlorine, <b>53</b> is health contaminants like lead and PFAS, <b>58</b> is reverse osmosis, and <b>401</b> is emerging contaminants like microplastics and drug residues.",
+ "body": "<h2>The standards at a glance</h2>\n<div class=\"tw\"><table><tr><th>Standard</th><th>What it covers</th><th>Typical claims</th><th>Consumer products listed</th></tr>\n<tr><td><b>NSF/ANSI 42</b></td><td>Aesthetic effects</td><td>Chlorine, taste and odor, chloramine, particles</td><td>[[stat std_042]]</td></tr>\n<tr><td><b>NSF/ANSI 53</b></td><td>Health effects</td><td>Lead, cysts, VOCs, mercury, PFOA/PFOS, total PFAS</td><td>[[stat std_053]]</td></tr>\n<tr><td><b>NSF/ANSI 58</b></td><td>Reverse osmosis systems</td><td>TDS, fluoride, arsenic, nitrate, lead, cysts</td><td>[[stat std_058]]</td></tr>\n<tr><td><b>NSF/ANSI 401</b></td><td>Emerging contaminants</td><td>Microplastics, BPA, ibuprofen and other drug residues, some pesticides</td><td>[[stat std_401]]</td></tr>\n<tr><td>NSF/ANSI 44</td><td>Water softeners</td><td>Hardness, barium, radium</td><td>[[stat std_044]]</td></tr>\n<tr><td>NSF/ANSI 55</td><td>UV systems</td><td>Bacteria and viruses (Class A)</td><td>[[stat std_055]]</td></tr>\n<tr><td>NSF/ANSI 177</td><td>Shower filters</td><td>Free chlorine</td><td>[[stat std_177]]</td></tr>\n<tr><td>NSF P231</td><td>Microbiological purifiers</td><td>Bacteria, viruses, cysts</td><td>[[stat std_P231]]</td></tr></table></div>\n<h2>The certification is per contaminant, not per product</h2>\n<p>\"NSF 53 certified\" on a box does not mean a filter removes everything that NSF/ANSI 53 can test. A manufacturer chooses which claims to test, and the listing shows each claim separately. One filter may be certified under 53 for lead only, another for lead, PFOA, PFOS and VOCs. Always read the list of certified reductions, not just the standard number. Every filter page on this site (browse them <a href=\"/type/\">by type</a>) shows that list.</p>\n<h2>NSF/ANSI 42: taste and chlorine</h2>\n<p>This is the most common certification by far. It proves a filter improves taste and smell and removes chlorine, which utilities add to kill germs. It says nothing about lead, PFAS or other health contaminants. Most cheap <a href=\"/type/refrigerator/\">refrigerator filters</a> are certified under 42 only.</p>\n<h2>NSF/ANSI 53: health contaminants</h2>\n<p>This is the one to look for if you worry about <a href=\"/contaminant/lead/\">lead</a>, <a href=\"/contaminant/cyst/\">cysts</a> or <a href=\"/contaminant/total-pfas/\">PFAS</a>. In the NSF listings every PFAS claim sits under NSF/ANSI 53. The newest PFAS claim, total PFAS reduction, tests a panel of compounds at once, while the older PFOA/PFOS claim was built around a 70 ppt benchmark.</p>\n<h2>NSF/ANSI 58: reverse osmosis</h2>\n<p>RO systems push water through a fine membrane, so they are tested for dissolved solids (TDS) and can claim things carbon filters cannot, such as <a href=\"/contaminant/fluoride/\">fluoride</a>, <a href=\"/contaminant/arsenic/\">arsenic</a> and <a href=\"/contaminant/nitrate-nitrite/\">nitrate</a>. In the NSF listings every fluoride claim is under 58. See the <a href=\"/type/reverse-osmosis/\">ranked RO systems</a>.</p>\n<h2>NSF/ANSI 401: microplastics and emerging contaminants</h2>\n<p>401 covers compounds that are not regulated in drinking water but show up in it: drug residues, flame retardants, BPA and <a href=\"/contaminant/microplastics/\">microplastics</a>. It is usually added on top of 42 and 53.</p>\n<h2>NSF is not the only certifier</h2>\n<p>The standards are written by NSF and ANSI, but other accredited labs test to the same standards: WQA (Water Quality Association), IAPMO R&amp;T and CSA. A product certified by WQA to NSF/ANSI 53 is as valid as one certified by NSF. Our database currently covers the NSF listings only, so a missing product is not necessarily uncertified. Check the brand's performance data sheet, which must name the certifier.</p>\n<h2>Top-scoring drinking-water filters certified for lead</h2>\n[[products claim=\"lead\" type=\"under-sink,under-sink-tap,countertop,pitcher,faucet\" limit=\"10\"]]\n<p>Ranked by our <a href=\"/methodology/\">Filter Score</a>, which weights health claims most.</p>",
+ "faq": [
+  {
+   "q": "Is NSF 42 or NSF 53 better?",
+   "a": "They test different things. NSF/ANSI 42 covers taste and chlorine; NSF/ANSI 53 covers health contaminants such as lead and PFAS. For health, you want 53, and most good filters carry both."
+  },
+  {
+   "q": "Which NSF standard covers PFAS?",
+   "a": "NSF/ANSI 53, through the PFOA/PFOS claim and the newer total PFAS claim. Reverse osmosis systems can also be tested for PFAS, but in the current NSF listings every PFAS claim is under 53."
+  },
+  {
+   "q": "Which NSF standard covers fluoride?",
+   "a": "NSF/ANSI 58 (reverse osmosis). In the NSF listings, every product certified for fluoride reduction is a reverse osmosis system."
+  },
+  {
+   "q": "Is WQA certification as good as NSF?",
+   "a": "Yes, when it is to the same NSF/ANSI standard. WQA, IAPMO R&amp;T and CSA are accredited to test against the same standards."
+  }
+ ],
+ "sources": [
+  [
+   "NSF International: certified drinking water treatment units",
+   "https://info.nsf.org/Certified/DWTU/"
+  ],
+  [
+   "WQA: certified product listings",
+   "https://www.wqa.org/"
+  ]
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "slug": "do-refrigerator-filters-remove-pfas",
+ "status": "published",
+ "date_published": "2026-12-11",
+ "title": "Do Refrigerator Water Filters Remove PFAS? Only a Handful Are Certified",
+ "h1": "Do refrigerator water filters remove PFAS?",
+ "crumb": "Do fridge filters remove PFAS?",
+ "description": "We checked every refrigerator filter in the NSF listings. Most are certified only for chlorine taste. Only a handful carry a PFOA/PFOS claim. Here they are.",
+ "link_from": [
+  "type:refrigerator",
+  "contaminant:pfoa",
+  "contaminant:pfos"
+ ],
+ "lede": "Mostly no. Of the [[stat n_fridge]] refrigerator filters in the NSF certification listings, only [[stat n_fridge_pfas]] are certified to reduce PFOA and PFOS, and [[stat pct_fridge_aesthetic]]% are certified only for taste, odor and chlorine.",
+ "body": "<h2>What refrigerator filters are certified for</h2>\n<div class=\"tw\"><table><tr><th>Certified claim</th><th>Refrigerator filters</th></tr>\n<tr><td>Only taste, odor, chlorine or particles (NSF/ANSI 42)</td><td>[[stat n_fridge_aesthetic]]</td></tr>\n<tr><td>Lead (NSF/ANSI 53)</td><td>[[stat n_fridge_lead]]</td></tr>\n<tr><td>Microplastics (NSF/ANSI 401)</td><td>[[stat n_fridge_microplastics]]</td></tr>\n<tr class=\"ok\"><td><b>PFOA and PFOS (NSF/ANSI 53)</b></td><td><b>[[stat n_fridge_pfas]]</b></td></tr>\n<tr><td>All refrigerator filters listed</td><td>[[stat n_fridge]]</td></tr></table></div>\n<p>A fridge filter is a small carbon block that water passes through quickly. That is enough to improve taste and remove chlorine, but most models were never tested for health contaminants. Many cheap aftermarket replacements are certified only for NSF/ANSI 42, which covers taste and odor, not lead or PFAS.</p>\n<h2>Refrigerator filters certified for PFOA and PFOS</h2>\n[[products type=\"refrigerator\" claim=\"pfoa,pfos,total-pfas\" limit=\"10\"]]\n<p>These carry a PFOA/PFOS claim under NSF/ANSI 53. That test was designed around EPA's old 70 ppt health advisory, so treat it as a meaningful reduction, not a guarantee of reaching today's 4 ppt limit. None of the fridge filters is certified for the broader <a href=\"/contaminant/total-pfas/\">total PFAS</a> claim.</p>\n<h2>If your fridge model is not on the list</h2>\n<p>You have two options. Use a separate drinking-water filter certified for PFAS, such as an <a href=\"/type/under-sink-tap/\">under-sink filter with its own faucet</a>, and keep the fridge filter for taste. Or treat the whole house, which also covers the ice maker and the shower. Check the <a href=\"/type/refrigerator/\">full ranked list of refrigerator filters</a> to see what yours is certified for.</p>\n<h2>Is there PFAS in your water?</h2>\n<p>EPA testing found PFOA or PFOS at or above 4 ppt in [[stat n_over]] of [[stat n_systems]] U.S. water systems. Search your city to see your utility's results:</p>\n[[search]]\n[[quote context=\"fridge-pfas\" title=\"Filter every tap, the fridge included\" sub=\"Get free quotes from local whole-house and reverse-osmosis installers. No obligation.\"]]",
+ "faq": [
+  {
+   "q": "Does an original (OEM) fridge filter remove PFAS?",
+   "a": "Usually not. Only [[stat n_fridge_pfas]] refrigerator filters in the NSF listings carry a PFOA/PFOS claim. Check your exact model number on our refrigerator filter list."
+  },
+  {
+   "q": "Do refrigerator filters remove lead?",
+   "a": "Some do. [[stat n_fridge_lead]] of [[stat n_fridge]] refrigerator filters are NSF certified for lead reduction."
+  },
+  {
+   "q": "Are cheap aftermarket fridge filters safe?",
+   "a": "Many are certified only for taste and chlorine under NSF/ANSI 42. That does not make them harmful, but they are not proven to remove health contaminants. Look for an NSF/ANSI 53 claim."
+  }
+ ],
+ "sources": [
+  [
+   "NSF International: certified drinking water treatment units",
+   "https://info.nsf.org/Certified/DWTU/"
+  ],
+  [
+   "EPA: PFAS National Primary Drinking Water Regulation",
+   "https://www.epa.gov/sdwa/and-polyfluoroalkyl-substances-pfas"
+  ],
+  [
+   "EPA: UCMR 5 occurrence data",
+   "https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule"
+  ]
+ ]
+}

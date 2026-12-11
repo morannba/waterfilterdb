@@ -1,0 +1,44 @@
+{
+ "slug": "water-filters-that-remove-fluoride",
+ "status": "published",
+ "date_published": "2026-12-11",
+ "title": "Which Water Filters Remove Fluoride? Only Reverse Osmosis Is Certified",
+ "h1": "Which water filters remove fluoride?",
+ "crumb": "Filters that remove fluoride",
+ "description": "Pitchers, fridge filters and carbon filters do not remove fluoride. In the NSF listings every fluoride-certified product is a reverse osmosis system. Here are the top ones.",
+ "link_from": [
+  "contaminant:fluoride",
+  "type:reverse-osmosis",
+  "type:pitcher"
+ ],
+ "lede": "Carbon filters (pitchers, faucet and fridge filters) do not remove fluoride. In the NSF certification listings, all [[stat n_fluoride]] products certified to reduce fluoride are reverse osmosis systems.",
+ "body": "<h2>Fluoride by filter type</h2>\n<div class=\"tw\"><table><tr><th>Filter type</th><th>Removes fluoride?</th></tr>\n<tr><td><a href=\"/type/pitcher/\">Pitchers</a>, <a href=\"/type/faucet/\">faucet-mount</a>, <a href=\"/type/refrigerator/\">fridge filters</a></td><td class=\"bad\">No certified product</td></tr>\n<tr><td><a href=\"/type/under-sink/\">Under-sink carbon filters</a></td><td class=\"bad\">No certified product</td></tr>\n<tr><td><a href=\"/type/reverse-osmosis/\">Reverse osmosis</a></td><td class=\"ok\">Yes, [[stat n_fluoride]] certified under NSF/ANSI 58</td></tr>\n<tr><td>Distillers</td><td>Physically yes, but none in the NSF listings carries a fluoride claim</td></tr></table></div>\n<p>Fluoride is a small dissolved ion. Activated carbon, the material in almost every pitcher and fridge filter, does not hold on to it. Reverse osmosis forces water through a membrane that rejects most dissolved minerals, fluoride included. Some specialty media (activated alumina, bone char) also reduce fluoride, but none of those products carries an NSF fluoride certification today.</p>\n<h2>Top reverse osmosis systems certified for fluoride</h2>\n[[products claim=\"fluoride\" limit=\"12\" show_type=\"0\"]]\n<p>See all [[stat n_fluoride]] on the <a href=\"/contaminant/fluoride/\">fluoride list</a>. RO systems are installed under the sink, send part of the water down the drain, and also remove healthy minerals. Some models add a remineralization stage.</p>\n<h2>How much fluoride is in tap water?</h2>\n<p>Many U.S. utilities add fluoride for dental health, at the 0.7 mg/L level recommended by the U.S. Public Health Service since 2015. EPA's enforceable limit is 4.0 mg/L, with a non-enforceable guideline of 2.0 mg/L. Some groundwater, especially in parts of the West, has natural fluoride above those levels. In 2025, Utah and Florida became the first states to end community water fluoridation, and other states are debating it. Your utility's annual Consumer Confidence Report lists its fluoride level.</p>\n<h2>Should you remove fluoride?</h2>\n<p>That is a personal decision and the science debate is ongoing. If your goal is less fluoride, reverse osmosis is the only certified option. If your bigger concern is <a href=\"/contaminant/total-pfas/\">PFAS</a> or <a href=\"/contaminant/lead/\">lead</a>, many RO systems are also certified for lead, arsenic and nitrate. Check your city's results first:</p>\n[[search]]\n[[quote context=\"fluoride\" title=\"Get a reverse osmosis install quote\" sub=\"Local installers quote under-sink RO or whole-house treatment for your ZIP code. Free, no obligation.\"]]",
+ "faq": [
+  {
+   "q": "Does Brita remove fluoride?",
+   "a": "No. Brita filters use activated carbon and ion exchange and are not certified to reduce fluoride."
+  },
+  {
+   "q": "Do refrigerator filters remove fluoride?",
+   "a": "No. No refrigerator filter in the NSF listings is certified for fluoride reduction."
+  },
+  {
+   "q": "What is the cheapest way to remove fluoride?",
+   "a": "A basic under-sink reverse osmosis system certified under NSF/ANSI 58 for fluoride. Countertop RO units exist for renters."
+  }
+ ],
+ "sources": [
+  [
+   "NSF International: certified drinking water treatment units",
+   "https://info.nsf.org/Certified/DWTU/"
+  ],
+  [
+   "EPA: national primary drinking water regulations (fluoride)",
+   "https://www.epa.gov/ground-water-and-drinking-water/national-primary-drinking-water-regulations"
+  ],
+  [
+   "CDC: community water fluoridation",
+   "https://www.cdc.gov/fluoridation/"
+  ]
+ ]
+}

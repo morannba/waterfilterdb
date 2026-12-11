@@ -1,0 +1,49 @@
+{
+ "slug": "pfas-in-tap-water-cities-above-epa-limit",
+ "status": "published",
+ "date_published": "2026-12-11",
+ "title": "PFAS in Tap Water: The Largest U.S. Cities Above the EPA Limit",
+ "h1": "PFAS in tap water: the largest U.S. cities above the EPA limit",
+ "crumb": "Cities above the PFAS limit",
+ "description": "EPA tested 10,000+ water systems for PFAS. These large cities had PFOA or PFOS at or above the new 4 ppt limit, plus a state-by-state count from UCMR 5.",
+ "link_from": [
+  "water",
+  "contaminant:total-pfas",
+  "contaminant:pfoa",
+  "contaminant:pfos"
+ ],
+ "lede": "EPA tested [[stat n_systems]] U.S. water systems for 29 PFAS chemicals between 2023 and 2025. [[stat n_over]] of them ([[stat pct_over]]%) had at least one sample with PFOA or PFOS at or above the new 4 ppt limit, in [[stat n_states_over]] states and territories.",
+ "body": "<h2>Largest water systems with PFOA or PFOS at or above 4 ppt</h2>\n<p>Ranked by population served. \"2.0x\" means the highest sample was twice the 4.0 ppt limit.</p>\n[[systems limit=\"25\"]]\n<p>Together, the systems with a reading at or above the limit serve about [[stat pop_over_m]] million people, using EPA's population figures (some people are counted twice where one utility buys water from another).</p>\n<h2>What these numbers mean, and what they don't</h2>\n<p>These results come from EPA's fifth Unregulated Contaminant Monitoring Rule (UCMR 5), which sampled every system serving more than 3,300 people. We show the highest single sample. EPA's limit is enforced on a running annual average, and utilities do not have to comply until 2029 (EPA has proposed extending that to 2031). So a reading above 4 ppt is not a legal violation today. It does mean PFAS is in that water at a level EPA considers too high over a lifetime.</p>\n<p>EPA set limits for PFOA and PFOS of 4.0 ppt each in April 2024. In May 2026 it proposed to rescind the separate limits it had set for PFHxS, PFNA and GenX, while keeping PFOA and PFOS. Our city pages show all 29 PFAS that were tested.</p>\n<h2>States with the most systems at or above the limit</h2>\n[[states limit=\"15\"]]\n<h2>Check your own water</h2>\n[[search]]\n<p>Each city page lists every PFAS EPA measured, how it compares to the limit, and which <a href=\"/contaminant/total-pfas/\">filters are NSF certified for PFAS</a>.</p>\n<h2>What to do if your city is on the list</h2>\n<p>The quickest fix is a point-of-use filter certified for PFAS. Look for an NSF/ANSI 53 <b>total PFAS</b> claim, which [[stat n_totalpfas]] consumer products carry, mostly under-sink units. Pitchers and fridge filters rarely carry a PFAS claim (see <a href=\"/blog/does-brita-remove-pfas/\">does Brita remove PFAS</a> and <a href=\"/blog/do-refrigerator-filters-remove-pfas/\">do fridge filters remove PFAS</a>). To treat every tap, ask a local installer about a whole-house carbon or reverse osmosis system.</p>\n[[products claim=\"total-pfas\" limit=\"8\"]]\n[[quote context=\"pfas-cities\" title=\"Want PFAS removed from every tap?\" sub=\"Get free quotes from local whole-house and reverse-osmosis installers. No obligation.\"]]",
+ "faq": [
+  {
+   "q": "Is my water unsafe if my city is on this list?",
+   "a": "Not in the short term. EPA's 4 ppt limits are based on lifetime exposure. A reading above them is a reason to filter your drinking water, not a reason to panic."
+  },
+  {
+   "q": "When do utilities have to meet the PFAS limit?",
+   "a": "The current compliance date is 2029. In 2026 EPA proposed extending it to 2031 for systems that request it."
+  },
+  {
+   "q": "Does boiling water remove PFAS?",
+   "a": "No. Boiling does not remove PFAS and can slightly concentrate them as water evaporates."
+  }
+ ],
+ "sources": [
+  [
+   "EPA: UCMR 5 occurrence data",
+   "https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule"
+  ],
+  [
+   "EPA: PFAS National Primary Drinking Water Regulation",
+   "https://www.epa.gov/sdwa/and-polyfluoroalkyl-substances-pfas"
+  ],
+  [
+   "Harvard EELP: PFAS in drinking water regulatory tracker",
+   "https://eelp.law.harvard.edu/pfas-in-drinking-water/"
+  ],
+  [
+   "SBA Office of Advocacy: EPA proposes to extend PFAS deadlines (May 2026)",
+   "https://advocacy.sba.gov/2026/05/20/epa-proposes-to-extend-deadlines-and-revise-definitions-for-pfas-drinking-water-rule/"
+  ]
+ ]
+}
