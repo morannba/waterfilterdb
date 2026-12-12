@@ -25,6 +25,11 @@ ap.add_argument('--web3forms-key', default='4787cd2e-e46f-48c2-aabe-cf38d67b1ad3
 ap.add_argument('--name', default='WaterFilterDB')
 ap.add_argument('--lastmod', default='2026-12-10', help='sitemap lastmod; bump only when page content really changes')
 ap.add_argument('--indexnow-key', default='b7e3c1f04a9d4e2f8c6a5d1e0f3b2a97')
+ap.add_argument('--index-keep', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index_keep.txt'),
+                help='indexing waves: deep templated pages (/filter/<slug>/, /water/<st>/<slug>/) are noindex + left out of sitemaps unless listed here (one path per line) or kept by the rules below')
+ap.add_argument('--keep-min-pop', type=int, default=100000, help='also keep utility pages for systems serving at least this many people')
+ap.add_argument('--keep-us-filters', action='store_true', help='also keep every US-retail consumer filter page')
+ap.add_argument('--index-all', action='store_true', help='turn the gate off (index every page, as before 2026-12-12)')
 ap.add_argument('--articles', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'articles'), help='dir of blog article specs (*.json), see articles/README.md')
 A = ap.parse_args()
 SITE = A.site_url.rstrip('/'); NAME = A.name
@@ -273,8 +278,19 @@ def gtm_head(): return (f"<script>(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push(
 def gtm_body(): return (f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={A.gtm_id}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>' if A.gtm_id else '')
 
 PAGES = []
+# Indexing gate (2026-12-12, after Google's Dec 2026 spam update hit 510kdb for ~73k templated pages launched at once):
+# only the strongest deep pages stay indexable; reopen the rest in waves by adding paths to index_keep.txt.
+GATED = re.compile(r'^/(filter|water/[a-z]{2})/[^/]+/$')
+KEEP = set()
+if os.path.exists(A.index_keep):
+    KEEP = {l.strip() for l in open(A.index_keep) if l.strip().startswith('/')}
+KEEP |= {f"/water/{u['st'].lower()}/{u['slug']}/" for u in U if u['pop'] >= A.keep_min_pop}
+if A.keep_us_filters: KEEP |= {f"/filter/{d['slug']}/" for d in CONSUMER if d['us']}
+GATE_STATS = collections.Counter()
 def page(path, title, desc, body, crumbs=None, jsonld=None, noindex=False, prio='0.5', lastmod=None):
     url = SITE + path
+    if not A.index_all and not noindex and GATED.match(path) and path not in KEEP:
+        noindex = True; GATE_STATS[path.split('/')[1]] += 1
     cr = ''
     if crumbs:
         cr = '<div class="crumbs">' + ' › '.join(f'<a href="{h}">{esc(t)}</a>' if h else esc(t) for t, h in crumbs) + '</div>'
@@ -695,4 +711,5 @@ open(os.path.join(A.out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encodin
 if A.indexnow_key: open(os.path.join(A.out, f'{A.indexnow_key}.txt'), 'w').write(A.indexnow_key)
 open(os.path.join(A.out, 'urls.txt'), 'w').write(''.join(f'{SITE}{p}\n' for p, *_ in PAGES))
 open(os.path.join(A.out, '404.html'), 'w').write('<!doctype html><meta charset=utf-8><title>Not found</title><p style="font-family:system-ui;padding:40px">Page not found. <a href="/">Go to WaterFilterDB</a></p>')
+print('gated noindex:', dict(GATE_STATS))
 print(f'pages={len(PAGES)} products={len(P)} consumer={len(CONSUMER)} utilities={len(U)} contaminants={len(by_claim)} brands={len(by_brand)}')
