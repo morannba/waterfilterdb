@@ -30,6 +30,7 @@ ap.add_argument('--index-keep', default=os.path.join(os.path.dirname(os.path.abs
 ap.add_argument('--keep-min-pop', type=int, default=100000, help='also keep utility pages for systems serving at least this many people')
 ap.add_argument('--keep-us-filters', action='store_true', help='also keep every US-retail consumer filter page')
 ap.add_argument('--index-all', action='store_true', help='turn the gate off (index every page, as before 2026-12-12)')
+ap.add_argument('--experts', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'experts'), help='dir of expert reviewer specs (*.json), see experts/README.md')
 ap.add_argument('--articles', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'articles'), help='dir of blog article specs (*.json), see articles/README.md')
 A = ap.parse_args()
 SITE = A.site_url.rstrip('/'); NAME = A.name
@@ -49,6 +50,17 @@ if os.path.isdir(A.articles):
             a = json.load(open(os.path.join(A.articles, fn), encoding='utf-8'))
             if a.get('status') == 'published': ARTICLES.append(a)
 ARTICLES.sort(key=lambda a: (a.get('date_modified') or a['date_published'], a['slug']), reverse=True)
+# Expert reviewers: _build/experts/<slug>.json, only status "published" is built or linked (see experts/README.md).
+EXPERTS = {}
+if os.path.isdir(A.experts):
+    for fn in sorted(os.listdir(A.experts)):
+        if fn.endswith('.json'):
+            e = json.load(open(os.path.join(A.experts, fn), encoding='utf-8'))
+            e['slug'] = fn[:-5]
+            if e.get('status') == 'published': EXPERTS[e['slug']] = e
+for a in ARTICLES:
+    if a.get('reviewed_by') and a['reviewed_by'] not in EXPERTS:
+        print(f"warning: {a['slug']}: reviewer '{a['reviewed_by']}' is not a published expert, no review line shown")
 GUIDES = collections.defaultdict(list)  # 'contaminant:total-pfas' / 'type:refrigerator' / 'water' / 'brand:Brita' -> articles
 for a in ARTICLES:
     for k in a.get('link_from', []): GUIDES[k].append(a)
@@ -621,6 +633,19 @@ r.innerHTML=out.map(function(x){return '<a href="'+x[3]+'">'+x[0]+(x[2]?', '+x[2
 if(IX)go();else fetch('/search-index.json').then(function(r){return r.json()}).then(function(j){IX=j;go()})}</script>"""
 
 def fmt_date(s): return datetime.date.fromisoformat(s).strftime('%B %-d, %Y')
+def person_ld(e, full=False):
+    url = f"{SITE}/experts/{e['slug']}/"
+    d = {"@type": "Person", "@id": url + '#person', "name": e['name'], "url": url}
+    if e.get('job_title'): d['jobTitle'] = e['job_title']
+    same = [u for u in (e.get('linkedin'), e.get('website'), *e.get('same_as', [])) if u]
+    if same: d['sameAs'] = same
+    if not full: return d
+    if e.get('org'): d['worksFor'] = {"@type": "Organization", "name": e['org'], **({"url": e['org_url']} if e.get('org_url') else {})}
+    if e.get('photo'): d['image'] = SITE + e['photo'] if e['photo'].startswith('/') else e['photo']
+    if e.get('areas'): d['knowsAbout'] = e['areas']
+    if e.get('credentials'): d['hasCredential'] = [{"@type": "EducationalOccupationalCredential", "name": c} for c in e['credentials']]
+    if e.get('bio'): d['description'] = re.sub(r'<[^>]+>', '', e['bio'])[:300]
+    return d
 for a in ARTICLES:
     body_html = render_tokens(a['body'])
     faq = a.get('faq', [])
@@ -629,18 +654,51 @@ for a in ARTICLES:
     more = ('<h2>More guides</h2><ul>' + ''.join(f'<li><a href="/blog/{o["slug"]}/">{esc(o["title"])}</a></li>' for o in others) + '</ul>') if others else ''
     upd = a.get('date_modified') or a['date_published']
     meta = f'<p class="meta">By the {NAME} team · Published {fmt_date(a["date_published"])}' + (f' · Updated {fmt_date(upd)}' if upd != a['date_published'] else '') + ' · Data: NSF listings & EPA UCMR 5</p>'
+    rv = EXPERTS.get(a.get('reviewed_by'))
+    if rv:
+        rdate = a.get('reviewed') or upd
+        ttl = rv.get('short_title') or rv.get('job_title')
+        meta += (f'<p class="meta" style="color:inherit;font-size:14px"><b style="color:var(--brand)">&#10003;</b> Reviewed by <a href="/experts/{rv["slug"]}/">{esc(rv["name"])}</a>'
+                 + (f', {esc(ttl)}' if ttl else '') + f' · {fmt_date(rdate)}</p>')
     srcs = ('<h2>Sources</h2><ul class="disc">' + ''.join(f'<li><a rel="nofollow noopener" target="_blank" href="{esc(u)}">{esc(t)}</a></li>' for t, u in a.get('sources', [])) + '</ul>') if a.get('sources') else ''
     body = f'<article class="art"><h1>{esc(a["h1"])}</h1>{meta}<p class="lede">{render_tokens(a["lede"])}</p>{body_html}{faq_html}{srcs}{more}</article>'
     ld = [{"@context": "https://schema.org", "@type": "Article", "headline": a['title'], "description": a['description'], "datePublished": a['date_published'], "dateModified": upd,
            "author": {"@type": "Organization", "name": NAME, "url": SITE + '/about/'}, "publisher": {"@type": "Organization", "name": NAME}, "mainEntityOfPage": f"{SITE}/blog/{a['slug']}/"}]
     if faq:
         ld.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": f['q'], "acceptedAnswer": {"@type": "Answer", "text": re.sub(r'<[^>]+>', '', render_tokens(f['a']))}} for f in faq]})
+    if rv:
+        # reviewedBy / lastReviewed belong to WebPage in schema.org; the Article's mainEntityOfPage already names this URL.
+        ld.append({"@context": "https://schema.org", "@type": "WebPage", "@id": f"{SITE}/blog/{a['slug']}/", "url": f"{SITE}/blog/{a['slug']}/",
+                   "name": a['title'], "reviewedBy": person_ld(rv), "lastReviewed": rdate})
     page(f"/blog/{a['slug']}/", a['title'], a['description'], body, [('Home', '/'), ('Guides', '/blog/'), (a.get('crumb', a['h1']), None)], ld, prio='0.7', lastmod=upd)
 if ARTICLES:
     page('/blog/', 'Water Filter Guides: PFAS, Lead, Fluoride & Certifications', 'Plain-English guides built on NSF certification listings and EPA tap-water test data: what filters really remove and what is in your water.',
          '<h1>Water filter guides</h1><p class="lede">Every guide is built on the same public data as the rest of the site: NSF certification listings and EPA test results. No paid placements.</p>'
          + ''.join(f'<a class="card" style="display:block;text-decoration:none;color:inherit" href="/blog/{a["slug"]}/"><b style="font-size:18px;color:var(--brand)">{esc(a["title"])}</b><br><span class="mute">{esc(a["description"])}</span></a>' for a in ARTICLES),
          [('Home', '/'), ('Guides', None)], prio='0.8', lastmod=max(a.get('date_modified') or a['date_published'] for a in ARTICLES))
+
+# ---------------- expert reviewer pages ----------------
+for e in EXPERTS.values():
+    rev = [a for a in ARTICLES if a.get('reviewed_by') == e['slug']]
+    links = ' · '.join(f'<a href="{esc(u)}" rel="noopener" target="_blank">{esc(t)}</a>' for t, u in (('LinkedIn', e.get('linkedin')), (e.get('org') or 'Website', e.get('website'))) if u)
+    creds = ''.join(f'<li>{esc(c)}</li>' for c in e.get('credentials', []))
+    body = ('<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;margin:10px 0 20px">'
+            + (f'<img src="{esc(e["photo"])}" alt="{esc(e["name"])}" width="140" height="140" style="border-radius:50%;object-fit:cover">' if e.get('photo') else '')
+            + f'<div><h1 style="margin:0">{esc(e["name"])}</h1><p class="lede" style="margin:4px 0">{esc(e.get("job_title", ""))}' + (f', {esc(e["org"])}' if e.get('org') else '') + f'</p><p>{links}</p></div></div>'
+            + (f'<h2>About</h2>{e["bio"]}' if e.get('bio') else '')
+            + (f'<h2>Credentials and experience</h2><ul class="disc">{creds}</ul>' if creds else '')
+            + (f'<h2>Areas of expertise</h2><p>{esc(", ".join(e["areas"]))}</p>' if e.get('areas') else '')
+            + ('<h2>Guides reviewed</h2><ul>' + ''.join(f'<li><a href="/blog/{r["slug"]}/">{esc(r["title"])}</a> <span class="mute">· reviewed {fmt_date(r.get("reviewed") or r.get("date_modified") or r["date_published"])}</span></li>' for r in rev) + '</ul>' if rev else '')
+            + f'<p class="mute">Expert reviewers check our guides for technical accuracy. {NAME} is independent and not affiliated with NSF or EPA. <a href="/experts/">All reviewers</a></p>')
+    page(f"/experts/{e['slug']}/", f"{e['name']}, {e.get('job_title', 'Expert reviewer')} | {NAME}",
+         (e.get('meta_description') or f"{e['name']} reviews water filter and tap water guides on {NAME}. {e.get('job_title', '')}").strip(), body,
+         [('Home', '/'), ('Expert reviewers', '/experts/'), (e['name'], None)],
+         [{"@context": "https://schema.org", "@type": "ProfilePage", "url": f"{SITE}/experts/{e['slug']}/", "mainEntity": person_ld(e, full=True)}], prio='0.5', lastmod=e.get('updated'))
+if EXPERTS:
+    page('/experts/', f'Expert reviewers | {NAME}', f'The water quality professionals who review the guides on {NAME} for accuracy.',
+         '<h1>Expert reviewers</h1><p class="lede">Our guides are checked by working water-quality professionals.</p>'
+         + ''.join(f'<a class="card" style="display:block;text-decoration:none;color:inherit" href="/experts/{e["slug"]}/"><b style="font-size:18px;color:var(--brand)">{esc(e["name"])}</b><br><span class="mute">{esc(e.get("job_title", ""))}{", " + esc(e["org"]) if e.get("org") else ""}</span></a>' for e in EXPERTS.values()),
+         [('Home', '/'), ('Expert reviewers', None)], prio='0.4')
 
 # ---------------- search index ----------------
 idx = [[u['city'] or u['name'], u['name'], u['st'], f"/water/{u['st'].lower()}/{u['slug']}/", ' '.join(u['zips'][:40]), 'w'] for u in U]
