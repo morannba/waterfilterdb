@@ -567,7 +567,7 @@ STATS = {
     'n_pfoa_over': sum(1 for u in U if 'PFOA' in u['over']), 'n_pfos_over': sum(1 for u in U if 'PFOS' in u['over']),
     'pop_over_m': round(sum(u['pop'] for u in U if u['over']) / 1e6), 'n_states_over': len({u['st'] for u in U if u['over']}),
     'n_pfas_filters': sum(1 for d in CONSUMER if pfas_any(d)), 'n_totalpfas': len([d for d in CONSUMER if 'total-pfas' in d['claims']]),
-    'n_lead': len([d for d in CONSUMER if 'lead' in d['claims']]), 'n_fluoride': len([d for d in CONSUMER if 'fluoride' in d['claims']]),
+    'n_lead': len([d for d in CONSUMER if 'lead' in d['claims']]), 'n_microplastics': len([d for d in CONSUMER if 'microplastics' in d['claims']]), 'n_fluoride': len([d for d in CONSUMER if 'fluoride' in d['claims']]),
     'n_fridge': len(FRIDGE), 'n_fridge_lead': sum(1 for d in FRIDGE if 'lead' in d['claims']), 'n_fridge_pfas': sum(1 for d in FRIDGE if pfas_any(d)),
     'n_fridge_aesthetic': sum(1 for d in FRIDGE if not (set(d['claims']) - AESTHETIC)), 'n_fridge_microplastics': sum(1 for d in FRIDGE if 'microplastics' in d['claims']),
     'n_pitcher': len(by_type.get('pitcher', [])), 'n_pitcher_pfas': sum(1 for d in by_type.get('pitcher', []) if pfas_any(d)),
