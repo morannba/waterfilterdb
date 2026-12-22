@@ -2,18 +2,22 @@
  "slug": "water-filters-that-remove-fluoride",
  "status": "published",
  "date_published": "2026-12-11",
- "title": "Which Water Filters Remove Fluoride? Only Reverse Osmosis Is Certified",
- "h1": "Which water filters remove fluoride?",
+ "title": "Water Filters That Remove Fluoride: Does Reverse Osmosis or Brita Work?",
+ "h1": "Which water filters remove fluoride? Reverse osmosis, Brita and more",
  "crumb": "Filters that remove fluoride",
- "description": "Pitchers, fridge filters and carbon filters do not remove fluoride. In the NSF listings every fluoride-certified product is a reverse osmosis system. Here are the top ones.",
+ "description": "Reverse osmosis removes fluoride; Brita, fridge and other carbon filters do not. All NSF fluoride-certified filters are RO systems. See the top-rated ones.",
  "link_from": [
   "contaminant:fluoride",
   "type:reverse-osmosis",
   "type:pitcher"
  ],
- "lede": "Carbon filters (pitchers, faucet and fridge filters) do not remove fluoride. In the NSF certification listings, all [[stat n_fluoride]] products certified to reduce fluoride are reverse osmosis systems.",
- "body": "<h2>Fluoride by filter type</h2>\n<div class=\"tw\"><table><tr><th>Filter type</th><th>Removes fluoride?</th></tr>\n<tr><td><a href=\"/type/pitcher/\">Pitchers</a>, <a href=\"/type/faucet/\">faucet-mount</a>, <a href=\"/type/refrigerator/\">fridge filters</a></td><td class=\"bad\">No certified product</td></tr>\n<tr><td><a href=\"/type/under-sink/\">Under-sink carbon filters</a></td><td class=\"bad\">No certified product</td></tr>\n<tr><td><a href=\"/type/reverse-osmosis/\">Reverse osmosis</a></td><td class=\"ok\">Yes, [[stat n_fluoride]] certified under NSF/ANSI 58</td></tr>\n<tr><td>Distillers</td><td>Physically yes, but none in the NSF listings carries a fluoride claim</td></tr></table></div>\n<p>Fluoride is a small dissolved ion. Activated carbon, the material in almost every pitcher and fridge filter, does not hold on to it. Reverse osmosis forces water through a membrane that rejects most dissolved minerals, fluoride included. Some specialty media (activated alumina, bone char) also reduce fluoride, but none of those products carries an NSF fluoride certification today.</p>\n<h2>Top reverse osmosis systems certified for fluoride</h2>\n[[products claim=\"fluoride\" limit=\"12\" show_type=\"0\"]]\n<p>See all [[stat n_fluoride]] on the <a href=\"/contaminant/fluoride/\">fluoride list</a>. RO systems are installed under the sink, send part of the water down the drain, and also remove healthy minerals. Some models add a remineralization stage.</p>\n<h2>How much fluoride is in tap water?</h2>\n<p>Many U.S. utilities add fluoride for dental health, at the 0.7 mg/L level recommended by the U.S. Public Health Service since 2015. EPA's enforceable limit is 4.0 mg/L, with a non-enforceable guideline of 2.0 mg/L. Some groundwater, especially in parts of the West, has natural fluoride above those levels. In 2025, Utah and Florida became the first states to end community water fluoridation, and other states are debating it. Your utility's annual Consumer Confidence Report lists its fluoride level.</p>\n<h2>Should you remove fluoride?</h2>\n<p>That is a personal decision and the science debate is ongoing. If your goal is less fluoride, reverse osmosis is the only certified option. If your bigger concern is <a href=\"/contaminant/total-pfas/\">PFAS</a> or <a href=\"/contaminant/lead/\">lead</a>, many RO systems are also certified for lead, arsenic and nitrate. Check your city's results first:</p>\n[[search]]\n[[quote context=\"fluoride\" title=\"Get a reverse osmosis install quote\" sub=\"Local installers quote under-sink RO or whole-house treatment for your ZIP code. Free, no obligation.\"]]",
+ "lede": "Reverse osmosis removes fluoride. Brita pitchers, fridge filters and other carbon filters do not. In the NSF certification listings, all [[stat n_fluoride]] products certified to reduce fluoride are reverse osmosis systems.",
+ "body": "<h2>Fluoride by filter type</h2>\n<div class=\"tw\"><table><tr><th>Filter type</th><th>Removes fluoride?</th></tr>\n<tr><td><a href=\"/type/pitcher/\">Pitchers</a>, <a href=\"/type/faucet/\">faucet-mount</a>, <a href=\"/type/refrigerator/\">fridge filters</a></td><td class=\"bad\">No certified product</td></tr>\n<tr><td><a href=\"/type/under-sink/\">Under-sink carbon filters</a></td><td class=\"bad\">No certified product</td></tr>\n<tr><td><a href=\"/type/reverse-osmosis/\">Reverse osmosis</a></td><td class=\"ok\">Yes, [[stat n_fluoride]] certified under NSF/ANSI 58</td></tr>\n<tr><td>Distillers</td><td>Physically yes, but none in the NSF listings carries a fluoride claim</td></tr></table></div>\n<p>Fluoride is a small dissolved ion. Activated carbon, the material in almost every pitcher and fridge filter, does not hold on to it. Reverse osmosis forces water through a membrane that rejects most dissolved minerals, fluoride included. Some specialty media (activated alumina, bone char) also reduce fluoride, but none of those products carries an NSF fluoride certification today.</p>\n<h2>Does reverse osmosis remove fluoride?</h2>\n<p>Yes. Reverse osmosis is the only filter type in the NSF listings with fluoride certifications. To earn the fluoride claim under NSF/ANSI 58, a system must take water spiked to 8 mg/L of fluoride, more than ten times the level most utilities add, and bring it down to 1.5 mg/L or lower. Real-world removal depends on the membrane's condition, so replace membranes on schedule.</p>\n<h2>Does Brita remove fluoride?</h2>\n<p>No. Brita's pitcher filters use activated carbon and ion-exchange resin. Neither is certified to reduce fluoride. Among the [[stat n_brita_nsf]] Brita-branded products in the NSF listings, only Brita-licensed reverse osmosis systems carry a fluoride claim. No pitcher or fridge filter in the NSF listings, from any brand, is certified for fluoride. If you also wonder about PFAS, see <a href=\"/blog/does-brita-remove-pfas/\">does Brita filter PFAS</a>.</p>\n<h2>Top reverse osmosis systems certified for fluoride</h2>\n[[products claim=\"fluoride\" limit=\"12\" show_type=\"0\"]]\n<p>See all [[stat n_fluoride]] on the <a href=\"/contaminant/fluoride/\">fluoride list</a>. RO systems are installed under the sink, send part of the water down the drain, and also remove healthy minerals. Some models add a remineralization stage.</p>\n<h2>How much fluoride is in tap water?</h2>\n<p>Many U.S. utilities add fluoride for dental health, at the 0.7 mg/L level recommended by the U.S. Public Health Service since 2015. EPA's enforceable limit is 4.0 mg/L, with a non-enforceable guideline of 2.0 mg/L. Some groundwater, especially in parts of the West, has natural fluoride above those levels. In 2025, Utah and Florida became the first states to end community water fluoridation, and other states are debating it. Your utility's annual Consumer Confidence Report lists its fluoride level.</p>\n<h2>Should you remove fluoride?</h2>\n<p>That is a personal decision and the science debate is ongoing. If your goal is less fluoride, reverse osmosis is the only certified option. If your bigger concern is <a href=\"/contaminant/total-pfas/\">PFAS</a> or <a href=\"/contaminant/lead/\">lead</a>, many RO systems are also certified for lead, arsenic and nitrate. Check your city's results first:</p>\n[[search]]\n[[quote context=\"fluoride\" title=\"Get a reverse osmosis install quote\" sub=\"Local installers quote under-sink RO or whole-house treatment for your ZIP code. Free, no obligation.\"]]",
  "faq": [
+  {
+   "q": "Does reverse osmosis remove fluoride?",
+   "a": "Yes. Every product in the NSF listings certified to reduce fluoride is a reverse osmosis system, tested under NSF/ANSI 58 to cut 8 mg/L down to 1.5 mg/L or lower."
+  },
   {
    "q": "Does Brita remove fluoride?",
    "a": "No. Brita filters use activated carbon and ion exchange and are not certified to reduce fluoride."
@@ -25,6 +29,10 @@
   {
    "q": "What is the cheapest way to remove fluoride?",
    "a": "A basic under-sink reverse osmosis system certified under NSF/ANSI 58 for fluoride. Countertop RO units exist for renters."
+  },
+  {
+   "q": "Do water filters remove fluoride?",
+   "a": "Most do not. Carbon filters (pitchers, faucet, fridge and most under-sink filters) leave fluoride in. Reverse osmosis is the only certified option in the NSF listings."
   }
  ],
  "sources": [
@@ -40,5 +48,6 @@
    "CDC: community water fluoridation",
    "https://www.cdc.gov/fluoridation/"
   ]
- ]
+ ],
+ "date_modified": "2026-12-16"
 }
