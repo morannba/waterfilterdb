@@ -29,6 +29,7 @@ ap.add_argument('--index-keep', default=os.path.join(os.path.dirname(os.path.abs
                 help='indexing waves: deep templated pages (/filter/<slug>/, /water/<st>/<slug>/) are noindex + left out of sitemaps unless listed here (one path per line) or kept by the rules below')
 ap.add_argument('--keep-min-pop', type=int, default=100000, help='also keep utility pages for systems serving at least this many people')
 ap.add_argument('--keep-us-filters', action='store_true', help='also keep every US-retail consumer filter page')
+ap.add_argument('--queue-out', default='', help='write every still-gated deep page, in base wave order (big utilities first, then US-retail filters, then the rest by score), to this file; open_wave.py reads it')
 ap.add_argument('--index-all', action='store_true', help='turn the gate off (index every page, as before 2026-12-12)')
 ap.add_argument('--articles', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'articles'), help='dir of blog article specs (*.json), see articles/README.md')
 A = ap.parse_args()
@@ -712,4 +713,10 @@ if A.indexnow_key: open(os.path.join(A.out, f'{A.indexnow_key}.txt'), 'w').write
 open(os.path.join(A.out, 'urls.txt'), 'w').write(''.join(f'{SITE}{p}\n' for p, *_ in PAGES))
 open(os.path.join(A.out, '404.html'), 'w').write('<!doctype html><meta charset=utf-8><title>Not found</title><p style="font-family:system-ui;padding:40px">Page not found. <a href="/">Go to WaterFilterDB</a></p>')
 print('gated noindex:', dict(GATE_STATS))
+if A.queue_out:
+    q = [f"/water/{u['st'].lower()}/{u['slug']}/" for u in U]  # U is sorted by population served, largest first
+    q += [f"/filter/{d['slug']}/" for d in sorted((d for d in P if d['type'] != 'commercial'), key=lambda d: (not d['us'], d['type'] == 'other', -d['score']))]
+    q = [x for x in q if x not in KEEP]
+    open(A.queue_out, 'w').write('\n'.join(q) + '\n')
+    print('queue:', len(q))
 print(f'pages={len(PAGES)} products={len(P)} consumer={len(CONSUMER)} utilities={len(U)} contaminants={len(by_claim)} brands={len(by_brand)}')
