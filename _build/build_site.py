@@ -571,7 +571,7 @@ STATS = {
     'n_fridge': len(FRIDGE), 'n_fridge_lead': sum(1 for d in FRIDGE if 'lead' in d['claims']), 'n_fridge_pfas': sum(1 for d in FRIDGE if pfas_any(d)),
     'n_fridge_aesthetic': sum(1 for d in FRIDGE if not (set(d['claims']) - AESTHETIC)), 'n_fridge_microplastics': sum(1 for d in FRIDGE if 'microplastics' in d['claims']),
     'n_pitcher': len(by_type.get('pitcher', [])), 'n_pitcher_pfas': sum(1 for d in by_type.get('pitcher', []) if pfas_any(d)),
-    'n_pitcher_lead': sum(1 for d in by_type.get('pitcher', []) if 'lead' in d['claims']), 'n_ro': len(by_type.get('reverse-osmosis', [])),
+    'n_pitcher_lead': sum(1 for d in by_type.get('pitcher', []) if 'lead' in d['claims']), 'n_ro': len(by_type.get('reverse-osmosis', [])), 'n_ro_pfas': sum(1 for d in by_type.get('reverse-osmosis', []) if pfas_any(d)), 'n_ro_lead': sum(1 for d in by_type.get('reverse-osmosis', []) if 'lead' in d['claims']),
     'n_brita_nsf': sum(1 for d in P if 'brita' in (d['brand'] + ' ' + d['model']).lower()),
 }
 for std in STD_NAME: STATS['std_' + std] = sum(1 for d in CONSUMER if std in d['stds'])
