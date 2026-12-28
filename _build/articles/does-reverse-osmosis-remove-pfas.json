@@ -1,0 +1,59 @@
+{
+ "slug": "does-reverse-osmosis-remove-pfas",
+ "status": "published",
+ "date_published": "2026-12-28",
+ "title": "Does Reverse Osmosis Remove PFAS? What Certifications Prove",
+ "h1": "Does reverse osmosis remove PFAS?",
+ "crumb": "Does reverse osmosis remove PFAS?",
+ "description": "Yes, reverse osmosis is one of the most effective home treatments for PFAS. But certification matters: here is what NSF/ANSI 58 tests, and what the NSF listings show.",
+ "link_from": [
+  "type:reverse-osmosis",
+  "contaminant:total-pfas",
+  "contaminant:pfoa",
+  "contaminant:pfos",
+  "type:under-sink",
+  "type:under-sink-tap"
+ ],
+ "lede": "Yes. Reverse osmosis (RO) is one of the most effective ways to remove PFAS (\"forever chemicals\") at home, and EPA research found that point-of-use RO systems can greatly reduce them. The catch: an RO system only proves it removes PFAS if it carries a PFOA/PFOS certification, and many do not.",
+ "body": "<h2>How reverse osmosis removes PFAS</h2>\n<p>An RO system pushes water through a semi-permeable membrane with pores far smaller than PFAS molecules. Most systems also include a carbon pre-filter and post-filter, which catch PFAS too. EPA's own testing of home filters found that granular activated carbon, ion exchange and reverse osmosis units can all greatly reduce PFAS when they are maintained on schedule.</p>\n<h2>What the PFAS certification for RO actually tests</h2>\n<p>RO systems are certified under NSF/ANSI 58. The PFOA/PFOS claim under that standard means the system took test water with 1,500 parts per trillion (ppt) of PFOA and PFOS combined and brought it down to 70 ppt or less, a reduction of about 95%. That is a strong result, but EPA itself notes that current certifications do not yet show a filter will reach the new drinking-water limits of 4.0 ppt each for PFOA and PFOS.</p>\n<h2>What the NSF listings show</h2>\n<p>The NSF database lists [[stat n_ro]] reverse osmosis systems. [[stat n_ro_lead]] of them are certified for lead and [[stat n_fluoride]] for fluoride. The number with a PFOA, PFOS or total PFAS claim: [[stat n_ro_pfas]]. As of December 2026, NSF itself had not listed a PFAS claim for any RO system.</p>\n<p>That does not mean RO fails on PFAS. Many RO systems sold online are certified for PFOA/PFOS by other accredited labs, such as WQA or IAPMO R&amp;T, which test to the same NSF/ANSI 58 standard. Before you buy, open the product's performance data sheet and look for a line that says PFOA/PFOS reduction, along with the name of the certifier.</p>\n<h2>Top NSF-certified reverse osmosis systems</h2>\n<p>Ranked by our <a href=\"/methodology/\">Filter Score</a>. Check each one's data sheet for a PFAS claim from another certifier.</p>\n[[products type=\"reverse-osmosis\" limit=\"8\" show_type=\"0\"]]\n<h2>Reverse osmosis vs. a carbon filter certified for PFAS</h2>\n<div class=\"tw\"><table><tr><th></th><th>Reverse osmosis</th><th>Carbon filter with a total PFAS claim</th></tr>\n<tr><td>PFAS</td><td>Very effective; look for a PFOA/PFOS claim</td><td>Certified for a panel of PFAS under NSF/ANSI 53</td></tr>\n<tr><td>Also removes</td><td>Fluoride, arsenic, nitrate, dissolved minerals</td><td>Chlorine, lead (if certified), VOCs</td></tr>\n<tr><td>Water waste</td><td>About 1 gallon down the drain per gallon filtered (EPA)</td><td>None</td></tr>\n<tr><td>Cost (EPA ranges)</td><td>$150 to $1,000 plus membrane changes</td><td>$20 to $1,000 plus cartridges</td></tr>\n<tr><td>Installation</td><td>Under the sink, with a separate faucet and tank</td><td>Pitcher, faucet or under-sink</td></tr></table></div>\n<p>If PFAS is your only concern, an under-sink carbon filter certified for <a href=\"/contaminant/total-pfas/\">total PFAS</a> is simpler and wastes no water. If you also want fluoride, arsenic or nitrate out, RO is the better fit (see <a href=\"/blog/water-filters-that-remove-fluoride/\">which filters remove fluoride</a>).</p>\n<h2>Filters NSF certified for total PFAS</h2>\n[[products claim=\"total-pfas\" limit=\"8\"]]\n<h2>Does your water need it?</h2>\n<p>EPA tested [[stat n_systems]] U.S. water systems for 29 PFAS. [[stat n_over]] had a sample at or above 4 ppt for PFOA or PFOS (see the <a href=\"/blog/pfas-in-tap-water-cities-above-epa-limit/\">largest cities above the limit</a>). Look up yours:</p>\n[[search]]\n<p>RO treats one tap. To remove PFAS from every tap and shower, a whole-house carbon system is the usual choice, and it needs professional installation.</p>\n[[quote context=\"ro-pfas\" title=\"Get a quote for reverse osmosis or whole-house PFAS treatment\" sub=\"Local installers quote for your ZIP code and water report. Free, no obligation.\"]]",
+ "faq": [
+  {
+   "q": "Does reverse osmosis remove PFAS completely?",
+   "a": "No filter removes 100% of PFAS. A system certified for PFOA/PFOS under NSF/ANSI 58 cut a 1,500 ppt test dose to 70 ppt or less. Maintenance matters: an old membrane or pre-filter removes less."
+  },
+  {
+   "q": "Does RO remove forever chemicals?",
+   "a": "Yes. \"Forever chemicals\" is another name for PFAS, and reverse osmosis is one of the most effective home treatments for them, according to EPA research."
+  },
+  {
+   "q": "Is reverse osmosis better than a carbon filter for PFAS?",
+   "a": "Both can work. RO also removes fluoride and dissolved minerals but wastes water. A carbon filter certified for total PFAS is simpler if PFAS is your only concern."
+  },
+  {
+   "q": "Does boiling water remove PFAS?",
+   "a": "No. Boiling does not remove PFAS and can slightly concentrate them as water evaporates."
+  }
+ ],
+ "sources": [
+  [
+   "EPA: Identifying drinking water filters certified to reduce PFAS",
+   "https://www.epa.gov/water-research/identifying-drinking-water-filters-certified-reduce-pfas"
+  ],
+  [
+   "EPA: Water filter fact sheet (April 2024)",
+   "https://www.epa.gov/system/files/documents/2024-04/water-filter-fact-sheet.pdf"
+  ],
+  [
+   "Washington State Department of Health: Home water filters for PFAS",
+   "https://doh.wa.gov/sites/default/files/2025-07/331-713.pdf"
+  ],
+  [
+   "NSF International: certified drinking water treatment units",
+   "https://info.nsf.org/Certified/DWTU/"
+  ],
+  [
+   "EPA: UCMR 5 occurrence data",
+   "https://www.epa.gov/dwucmr/occurrence-data-unregulated-contaminant-monitoring-rule"
+  ]
+ ]
+}
