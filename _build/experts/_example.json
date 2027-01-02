@@ -1,0 +1,17 @@
+{
+  "status": "draft",
+  "name": "Jane Doe, CWS",
+  "job_title": "WQA Certified Water Specialist",
+  "short_title": "WQA Certified Water Specialist",
+  "org": "Example Water Treatment",
+  "org_url": "https://example.com",
+  "website": "https://example.com",
+  "linkedin": "https://www.linkedin.com/in/example",
+  "same_as": [],
+  "photo": "/experts/jane-doe/photo.jpg",
+  "credentials": ["WQA Certified Water Specialist (CWS)", "15 years designing residential water treatment systems"],
+  "areas": ["Point-of-use filtration", "PFAS and lead reduction", "Reverse osmosis", "Water softening"],
+  "bio": "<p>Jane has tested and treated residential well and city water since 2010.</p>",
+  "meta_description": "Jane Doe, CWS, is a WQA Certified Water Specialist who reviews water filter guides on WaterFilterDB.",
+  "updated": "2026-12-20"
+}
